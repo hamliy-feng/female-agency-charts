@@ -1,0 +1,1206 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>侨批数据汇总信息流</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+  <style>
+    :root {
+      --paper: #fbfaf7;
+      --surface: #fffefd;
+      --surface-soft: #f5f2ec;
+      --ink: #26313d;
+      --muted: #687584;
+      --faint: #8d969f;
+      --line: #e3ded5;
+      --line-soft: #eee9e0;
+      --purple: #625aa7;
+      --purple-soft: #d8d4f0;
+      --coral: #b76557;
+      --coral-soft: #efc7bd;
+      --teal: #5f947d;
+      --teal-soft: #cce1d8;
+      --amber: #c29a4d;
+      --amber-soft: #ead9b5;
+      --slate: #6e829f;
+      --radius: 8px;
+      --shadow: 0 18px 50px rgba(38, 49, 61, 0.07);
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: "Microsoft YaHei", "Noto Sans SC", "PingFang SC", "Segoe UI", sans-serif;
+      color: var(--ink);
+      background:
+        linear-gradient(180deg, rgba(255,255,255,.72), rgba(251,250,247,.94) 380px),
+        var(--paper);
+      letter-spacing: 0;
+    }
+
+    .page {
+      width: min(1260px, calc(100vw - 64px));
+      margin: 0 auto;
+      padding: 54px 0 92px;
+    }
+
+    header {
+      display: grid;
+      grid-template-columns: 1.1fr .9fr;
+      gap: 56px;
+      align-items: end;
+      padding: 28px 0 46px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .eyebrow {
+      margin: 0 0 12px;
+      font-size: 13px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(34px, 5vw, 58px);
+      line-height: 1.08;
+      font-weight: 650;
+      max-width: 760px;
+    }
+
+    .subtitle {
+      margin: 18px 0 0;
+      font-size: 16px;
+      line-height: 1.8;
+      color: var(--muted);
+      max-width: 760px;
+    }
+
+    .meta-strip {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .meta-item {
+      border: 1px solid var(--line);
+      background: rgba(255,255,255,.7);
+      border-radius: var(--radius);
+      padding: 14px 15px;
+    }
+
+    .meta-k { font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+    .meta-v { font-size: 22px; font-weight: 650; color: var(--ink); }
+    .meta-v span { font-size: 13px; color: var(--muted); margin-left: 3px; font-weight: 500; }
+
+    .summary {
+      margin-top: 40px;
+      padding: 30px 0 8px;
+      display: grid;
+      grid-template-columns: 220px minmax(0, 1fr);
+      gap: 38px;
+    }
+
+    .summary h2,
+    .section-title h2 {
+      margin: 0;
+      font-size: 21px;
+      line-height: 1.35;
+      font-weight: 650;
+    }
+
+    .summary p {
+      margin: 0;
+      color: #3f4a54;
+      font-size: 15px;
+      line-height: 2;
+      text-align: justify;
+    }
+
+    .toc {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      margin: 42px 0 58px;
+      padding: 12px;
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      border: 1px solid var(--line);
+      background: rgba(251,250,247,.88);
+      backdrop-filter: blur(16px);
+      border-radius: var(--radius);
+    }
+
+    .toc a {
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 13px;
+      padding: 9px 13px;
+      border-radius: 6px;
+      border: 1px solid transparent;
+    }
+
+    .toc a:hover {
+      color: var(--ink);
+      background: var(--surface);
+      border-color: var(--line-soft);
+    }
+
+    section {
+      margin-top: 74px;
+      padding-top: 18px;
+    }
+
+    .section-title {
+      display: grid;
+      grid-template-columns: 220px minmax(0, 1fr);
+      gap: 38px;
+      align-items: baseline;
+      margin-bottom: 28px;
+    }
+
+    .section-title .num {
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .section-title p {
+      margin: 7px 0 0;
+      color: var(--muted);
+      line-height: 1.7;
+      font-size: 14px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 28px;
+    }
+
+    .grid.one { grid-template-columns: 1fr; }
+    #distribution > .grid,
+    #expression > .grid {
+      grid-template-columns: 1fr;
+    }
+
+    .panel,
+    .sample-card {
+      background: rgba(255,255,255,.82);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+
+    .panel {
+      padding: 28px 32px 26px;
+      min-width: 0;
+    }
+
+    .panel-header {
+      display: flex;
+      justify-content: space-between;
+      gap: 24px;
+      align-items: flex-start;
+      margin-bottom: 18px;
+    }
+
+    .fig-label {
+      margin: 0;
+      font-size: 16px;
+      line-height: 1.5;
+      font-weight: 650;
+      color: var(--ink);
+    }
+
+    .tag {
+      flex: 0 0 auto;
+      font-size: 11px;
+      color: var(--muted);
+      padding: 4px 7px;
+      border: 1px solid var(--line);
+      border-radius: 5px;
+      background: var(--surface-soft);
+    }
+
+    .fig-caption {
+      margin: 16px 0 0;
+      font-size: 12px;
+      line-height: 1.75;
+      color: var(--muted);
+    }
+
+    .chart-wrap {
+      position: relative;
+      width: 100%;
+      height: 390px;
+    }
+
+    .chart-wrap.tall { height: 500px; }
+    .chart-wrap.network { height: 590px; }
+    .chart-wrap.box { height: 430px; }
+
+    canvas { max-width: 100%; }
+
+    .sample-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 22px;
+    }
+
+    .sample-card {
+      min-height: 230px;
+      padding: 24px 26px 22px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .sample-card::before {
+      content: "";
+      position: absolute;
+      inset: 0 auto 0 0;
+      width: 4px;
+      background: var(--accent, var(--purple));
+    }
+
+    .sample-title {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 14px;
+      font-weight: 600;
+    }
+
+    .big-num {
+      font-size: 40px;
+      line-height: 1;
+      font-weight: 650;
+      color: var(--accent, var(--ink));
+    }
+
+    .big-unit {
+      font-size: 13px;
+      color: var(--muted);
+      margin-left: 3px;
+    }
+
+    .big-sub {
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.55;
+      margin-top: 7px;
+    }
+
+    .divider {
+      height: 1px;
+      background: var(--line-soft);
+      margin: 17px 0;
+    }
+
+    .stat-row,
+    .bar-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 12px;
+      padding: 4px 0;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .stat-val {
+      color: var(--ink);
+      font-weight: 650;
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    .mini-bars { margin-top: 12px; }
+
+    .bar-row {
+      align-items: center;
+      display: grid;
+      grid-template-columns: 70px 1fr 42px;
+      gap: 8px;
+    }
+
+    .bar-name {
+      font-size: 11px;
+      text-align: right;
+      color: var(--muted);
+    }
+
+    .bar-track {
+      height: 8px;
+      border-radius: 20px;
+      background: var(--surface-soft);
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      width: var(--w);
+      background: var(--accent);
+      border-radius: 20px;
+    }
+
+    .badge-row {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-top: 9px;
+    }
+
+    .badge {
+      font-size: 11px;
+      padding: 3px 7px;
+      border-radius: 5px;
+      background: var(--surface-soft);
+      color: var(--muted);
+      border: 1px solid var(--line-soft);
+    }
+
+    .controls {
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+      align-items: center;
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+
+    .controls label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+    }
+
+    .controls input,
+    .controls select {
+      accent-color: var(--purple);
+    }
+
+    .controls select {
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: var(--surface);
+      color: var(--ink);
+      padding: 4px 8px;
+      font-size: 12px;
+    }
+
+    .legend-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px 16px;
+      margin-top: 9px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .swatch {
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+      display: inline-block;
+      background: var(--c);
+      border: 1px solid rgba(38,49,61,.12);
+    }
+
+    .tooltip {
+      display: none;
+      position: fixed;
+      pointer-events: none;
+      z-index: 30;
+      background: rgba(255,255,255,.96);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 9px 11px;
+      color: var(--ink);
+      box-shadow: var(--shadow);
+      font-size: 12px;
+      line-height: 1.55;
+    }
+
+    footer {
+      margin-top: 78px;
+      padding-top: 22px;
+      border-top: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.7;
+    }
+
+    @media (max-width: 980px) {
+      .page {
+        width: min(100% - 36px, 1180px);
+        padding: 38px 0 72px;
+      }
+      header,
+      .summary,
+      .section-title {
+        grid-template-columns: 1fr;
+      }
+      .grid { grid-template-columns: 1fr; }
+      .toc { position: static; }
+    }
+
+    @media (max-width: 620px) {
+      .page {
+        width: min(100% - 24px, 1180px);
+        padding-top: 24px;
+      }
+      .sample-grid { grid-template-columns: 1fr; }
+      .meta-strip { grid-template-columns: 1fr; }
+      .panel { padding: 18px 16px; }
+      .chart-wrap { height: 300px; }
+      .chart-wrap.tall,
+      .chart-wrap.network,
+      .chart-wrap.box { height: 420px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <header>
+      <div>
+        <p class="eyebrow">近代侨乡跨国家庭研究 · 结构化数据总览</p>
+        <h1>女性隐性代理权与侨批家庭治理信息流</h1>
+        <p class="subtitle">基于334封有效侨批及附随汇款记录，整合样本分布、关系位置、时间阶段、资源承接、事务处理与表达结构，呈现女性“持家”角色如何在跨国家庭通信中被反复书写。</p>
+      </div>
+      <div class="meta-strip" aria-label="核心指标">
+        <div class="meta-item"><div class="meta-k">有效样本</div><div class="meta-v">334<span>封侨批</span></div></div>
+        <div class="meta-item"><div class="meta-k">女性持家提及</div><div class="meta-v">91<span>封 / 27.2%</span></div></div>
+        <div class="meta-item"><div class="meta-k">覆盖时期</div><div class="meta-v">1930—1952<span>年</span></div></div>
+        <div class="meta-item"><div class="meta-k">汇款记录</div><div class="meta-v">272<span>封可比较</span></div></div>
+      </div>
+    </header>
+
+    <div class="summary" id="summary">
+      <h2>摘要</h2>
+      <p>本文以泉州博物馆馆藏詹氏家族侨批档案为基础，围绕近代侨乡跨国家庭中的女性“持家”角色展开分析。侨批兼具汇款凭证与家书通信双重属性，既记录跨境资金流动，也保存家计安排、债务处理、子女照料、亲属协商与危机应对等日常治理细节。经整理，335封原始材料中有334封进入有效分析，其中91封出现女性持家提及，占27.2%。这一现象并非一般问候或性别称谓，而是在夫妻、亲属等家庭内部关系中更集中出现的责任信号；在战时及战后恢复阶段，其书写频率明显高于战前常态期。进一步比较显示，女性持家提及组更常对应较高资源安排、更复杂的事务组合，以及更多中性事务交代、询问和执行反馈。由此可见，近代侨乡女性未必取得正式家权，却在男性长期离乡、跨境联系受阻和家庭压力累积的条件下，承担了资源承接、事务协调与信息反馈等具有事实代理性质的家庭运作职能。本文借助结构化提取与可视化呈现，将侨批从个案细读推进到可比较的经验材料，也为理解跨国家庭内部权力与责任的隐性配置提供了新的观察入口。</p>
+    </div>
+
+    <nav class="toc" aria-label="页面导航">
+      <a href="#overview">样本概览</a>
+      <a href="#distribution">关系与阶段</a>
+      <a href="#expression">表达结构</a>
+      <a href="#mechanism">机制展开</a>
+    </nav>
+
+    <section id="overview">
+      <div class="section-title">
+        <div class="num">01 / OVERVIEW</div>
+        <div>
+          <h2>样本概览</h2>
+          <p>先交代材料规模、核心变量、经济内容和语境变量，为后续关系、阶段和机制分析建立共同坐标。</p>
+        </div>
+      </div>
+      <div class="sample-grid">
+        <article class="sample-card" style="--accent: var(--purple)">
+          <div class="sample-title">样本规模与时间分布</div>
+          <div><span class="big-num">334</span><span class="big-unit">封有效侨批</span></div>
+          <div class="big-sub">原始样本335封，剔除1封物理损毁材料。</div>
+          <div class="mini-bars">
+            <div class="bar-row"><div class="bar-name">战前</div><div class="bar-track"><div class="bar-fill" style="--w:56.9%;--accent:var(--purple)"></div></div><div>190</div></div>
+            <div class="bar-row"><div class="bar-name">战时</div><div class="bar-track"><div class="bar-fill" style="--w:28.7%;--accent:var(--purple-soft)"></div></div><div>96</div></div>
+            <div class="bar-row"><div class="bar-name">战后</div><div class="bar-track"><div class="bar-fill" style="--w:14.4%;--accent:#ece9fb"></div></div><div>48</div></div>
+          </div>
+          <div class="divider"></div>
+          <div class="stat-row"><span>写信人去重</span><span class="stat-val">104 人</span></div>
+          <div class="stat-row"><span>收信人去重</span><span class="stat-val">29 人</span></div>
+        </article>
+
+        <article class="sample-card" style="--accent: var(--coral)">
+          <div class="sample-title">核心识别变量：女性持家提及</div>
+          <div><span class="big-num">91</span><span class="big-unit">/ 334封</span></div>
+          <div class="big-sub">占全样本27.2%，是可反复辨识的责任信号。</div>
+          <div class="divider"></div>
+          <div class="stat-row"><span>夫妻关系持家率</span><span class="stat-val">49.1%</span></div>
+          <div class="stat-row"><span>亲属关系持家率</span><span class="stat-val">28.3%</span></div>
+          <div class="stat-row"><span>朋友及其他持家率</span><span class="stat-val">3.0%</span></div>
+          <div class="badge-row"><span class="badge">夫妻信106封</span><span class="badge">陈美清高频出现</span></div>
+        </article>
+
+        <article class="sample-card" style="--accent: var(--teal)">
+          <div class="sample-title">信件经济内容：汇款与资源承接</div>
+          <div><span class="big-num">272</span><span class="big-unit">封含汇款记录</span></div>
+          <div class="big-sub">占全样本81.4%，可用于金额与资源安排比较。</div>
+          <div class="divider"></div>
+          <div class="stat-row"><span>全样本汇款中位数</span><span class="stat-val">68 斤大米</span></div>
+          <div class="stat-row"><span>持家提及组中位数</span><span class="stat-val">150 斤大米</span></div>
+          <div class="stat-row"><span>未提及组中位数</span><span class="stat-val">52.5 斤大米</span></div>
+          <div class="badge-row"><span class="badge">Mann-Whitney P=0.0004</span></div>
+        </article>
+
+        <article class="sample-card" style="--accent: var(--amber)">
+          <div class="sample-title">通信结构与语境变量</div>
+          <div><span class="big-num">96.7%</span></div>
+          <div class="big-sub">323封信件涉及跨国维系功能。</div>
+          <div class="divider"></div>
+          <div class="stat-row"><span>战争相关</span><span class="stat-val">40.7%</span></div>
+          <div class="stat-row"><span>移民艰辛</span><span class="stat-val">37.4%</span></div>
+          <div class="stat-row"><span>民间信仰</span><span class="stat-val">9.6%</span></div>
+          <div class="badge-row"><span class="badge">危机语境</span><span class="badge">通信负担</span></div>
+        </article>
+      </div>
+    </section>
+
+    <section id="distribution">
+      <div class="section-title">
+        <div class="num">02 / DISTRIBUTION</div>
+        <div>
+          <h2>关系与阶段</h2>
+          <p>女性持家提及首先嵌入家庭内部关系，并在战时及战后压力阶段更容易被明确写出。</p>
+        </div>
+      </div>
+      <div class="grid">
+        <article class="panel">
+          <div class="panel-header"><h3 class="fig-label">图3　女性持家提及的关系位置分布</h3><span class="tag">分组水平条形图</span></div>
+          <div class="chart-wrap"><canvas id="chartRelationship"></canvas></div>
+          <p class="fig-caption">注：人物关系按夫妻、亲属、朋友/其他归并；柱长为女性持家提及率，浅色标识提及封数。</p>
+        </article>
+        <article class="panel">
+          <div class="panel-header"><h3 class="fig-label">图4　女性持家提及的时序分布</h3><span class="tag">柱线组合图</span></div>
+          <div class="chart-wrap"><canvas id="chartTemporal"></canvas></div>
+          <div class="legend-row" id="temporalLegend"></div>
+          <p class="fig-caption">注：灰色柱为逐年信件数，紫色折线为女性持家提及率；背景色标示战前、战时及其前后、战后恢复三个历史阶段。</p>
+        </article>
+      </div>
+    </section>
+
+    <section id="expression">
+      <div class="section-title">
+        <div class="num">03 / EXPRESSION</div>
+        <div>
+          <h2>表达结构</h2>
+          <p>在女性被置于持家位置时，信件表达更明显转向事务交办、询问和反馈，情感维系受到结构性挤压。</p>
+        </div>
+      </div>
+      <div class="grid">
+        <article class="panel">
+          <div class="panel-header"><h3 class="fig-label">图（新）　两组信件情感表达结构对比</h3><span class="tag">100%堆叠条形图</span></div>
+          <div class="chart-wrap"><canvas id="chartEmotionStacked"></canvas></div>
+          <div class="legend-row" id="emotionStackedLegend"></div>
+          <p class="fig-caption">注：表达按正面、中性、负面三类归并；女性持家提及组中性事务表达占比更高。χ²=12.37，df=2，P=0.002。</p>
+        </article>
+        <article class="panel">
+          <div class="panel-header"><h3 class="fig-label">图（新）　侨批情感表达类型频率分布</h3><span class="tag">分组柱状图</span></div>
+          <div class="controls">
+            <span>显示方式</span>
+            <select id="emotionMode" aria-label="切换情感表达显示方式">
+              <option value="rate">出现率（%）</option>
+              <option value="count">绝对频次（封）</option>
+            </select>
+          </div>
+          <div class="chart-wrap tall"><canvas id="chartEmotionFrequency"></canvas></div>
+          <div class="legend-row" id="emotionFrequencyLegend"></div>
+          <p class="fig-caption" id="emotionFrequencyCaption">注：同一封信可同时含多种表达；星号标记组间差异显著的表达类型。</p>
+        </article>
+      </div>
+    </section>
+
+    <section id="mechanism">
+      <div class="section-title">
+        <div class="num">04 / MECHANISM</div>
+        <div>
+          <h2>机制展开</h2>
+          <p>从通信网络、资源承接和事务类型三个层面继续观察：女性持家角色并非孤立称谓，而是连接资金、事项与家庭协调的运作位置。</p>
+        </div>
+      </div>
+      <div class="grid one">
+        <article class="panel">
+          <div class="panel-header"><h3 class="fig-label">图（新）　詹氏家族侨批通信网络与女性持家关键节点</h3><span class="tag">关系网络图</span></div>
+          <div class="controls">
+            <label><input type="checkbox" id="showLabels" checked /> 显示节点标签</label>
+            <label><input type="checkbox" id="showHKOnly" /> 仅高亮女性持家边</label>
+          </div>
+          <div class="chart-wrap network"><canvas id="netCanvas" width="1060" height="520"></canvas></div>
+          <div class="legend-row">
+            <span class="legend-item"><span class="swatch" style="--c:var(--coral)"></span>女性持家关键节点</span>
+            <span class="legend-item"><span class="swatch" style="--c:var(--purple)"></span>高频通信核心</span>
+            <span class="legend-item"><span class="swatch" style="--c:#8b8982"></span>其他联系人</span>
+            <span class="legend-item"><span class="swatch" style="--c:var(--coral)"></span>含持家提及边</span>
+          </div>
+          <p class="fig-caption">注：节点大小对应通信频次，边宽对应通信量；红色边表示该联系中出现女性持家提及。</p>
+        </article>
+      </div>
+      <div class="grid" style="margin-top:28px">
+        <article class="panel">
+          <div class="panel-header"><h3 class="fig-label">图（新）　两组汇款金额分布对比</h3><span class="tag">箱线图</span></div>
+          <div class="chart-wrap box"><canvas id="boxCanvas" width="720" height="380"></canvas></div>
+          <p class="fig-caption">注：纵轴为汇款折算大米斤数的对数尺度；持家提及组中位数150斤，未提及组52.5斤，差异显著。</p>
+        </article>
+        <article class="panel">
+          <div class="panel-header"><h3 class="fig-label">图9　主要事务类型的组间出现率比较</h3><span class="tag">哑铃图</span></div>
+          <div class="chart-wrap tall"><canvas id="chartTaskTypes"></canvas></div>
+          <p class="fig-caption">注：同一封信可包含多类事务。跨国维系、纠纷调解和子女/嗣续等事务在女性持家提及组中更突出。</p>
+        </article>
+      </div>
+    </section>
+
+    <footer>
+      本页为论文图表信息流汇总页。数据与图表依据当前目录内既有 HTML 图表页和论文材料整理；规划清单页未纳入最终展示流。
+    </footer>
+  </div>
+
+  <div class="tooltip" id="netTooltip"></div>
+
+  <script>
+    const colors = {
+      ink: '#26313d',
+      muted: '#687584',
+      grid: 'rgba(38,49,61,.10)',
+      purple: '#625aa7',
+      purpleSoft: '#d8d4f0',
+      coral: '#b76557',
+      coralSoft: '#efc7bd',
+      teal: '#5f947d',
+      tealSoft: '#cce1d8',
+      amber: '#c29a4d',
+      slate: '#6e829f',
+      gray: '#8b8982'
+    };
+
+    Chart.defaults.font.family = '"Microsoft YaHei", "Noto Sans SC", "Segoe UI", sans-serif';
+    Chart.defaults.color = colors.muted;
+    Chart.defaults.plugins.tooltip.backgroundColor = 'rgba(38,49,61,.92)';
+    Chart.defaults.plugins.tooltip.padding = 10;
+    Chart.defaults.plugins.tooltip.cornerRadius = 6;
+
+    function addLegend(el, items) {
+      const root = document.getElementById(el);
+      if (!root) return;
+      root.innerHTML = items.map(item => `<span class="legend-item"><span class="swatch" style="--c:${item.color}"></span>${item.label}</span>`).join('');
+    }
+
+    const valueLabelPlugin = {
+      id: 'valueLabels',
+      afterDatasetsDraw(chart) {
+        const pluginOptions = chart.options.plugins && chart.options.plugins.valueLabels;
+        if (!pluginOptions || pluginOptions.enabled !== true) return;
+        const { ctx, chartArea } = chart;
+        chart.data.datasets.forEach((dataset, datasetIndex) => {
+          const meta = chart.getDatasetMeta(datasetIndex);
+          const labelOptions = dataset.dataLabels || {};
+          if (meta.hidden || labelOptions.display === false) return;
+          meta.data.forEach((element, dataIndex) => {
+            const raw = dataset.data[dataIndex];
+            const axis = labelOptions.axis || (chart.options.indexAxis === 'y' ? 'x' : 'y');
+            const value = raw && typeof raw === 'object' ? raw[axis] : raw;
+            if (value === null || value === undefined || Number.isNaN(Number(value))) return;
+            const context = { chart, dataset, datasetIndex, dataIndex, raw, value };
+            if (typeof labelOptions.display === 'function' && !labelOptions.display(context)) return;
+
+            const text = typeof labelOptions.formatter === 'function'
+              ? labelOptions.formatter(value, context)
+              : value;
+            if (text === null || text === undefined || text === '') return;
+
+            const point = element.tooltipPosition ? element.tooltipPosition() : { x: element.x, y: element.y };
+            const isHorizontal = chart.options.indexAxis === 'y' && element.base !== undefined;
+            const offset = labelOptions.offset ?? 7;
+            const fontSize = labelOptions.fontSize || (chart.width < 520 ? 10 : 11);
+            let x = point.x;
+            let y = point.y;
+            let align = labelOptions.align || 'center';
+            let baseline = labelOptions.baseline || 'middle';
+
+            const position = typeof labelOptions.position === 'function'
+              ? labelOptions.position(context)
+              : labelOptions.position;
+
+            if (isHorizontal) {
+              x = element.x + offset;
+              y = element.y;
+              align = 'left';
+              if (x > chartArea.right - 28) {
+                x = element.x - offset;
+                align = 'right';
+              }
+            } else if (position === 'right') {
+              x = point.x + offset;
+              y = point.y;
+              align = 'left';
+              baseline = 'middle';
+            } else if (position === 'left') {
+              x = point.x - offset;
+              y = point.y;
+              align = 'right';
+              baseline = 'middle';
+            } else if (position === 'point') {
+              x = point.x;
+              y = point.y - offset;
+              baseline = 'bottom';
+            } else {
+              x = element.x;
+              y = element.y - offset;
+              baseline = 'bottom';
+            }
+
+            ctx.save();
+            ctx.fillStyle = labelOptions.color || colors.ink;
+            ctx.font = `${labelOptions.weight || 650} ${fontSize}px "Microsoft YaHei", "Noto Sans SC", sans-serif`;
+            ctx.textAlign = align;
+            ctx.textBaseline = baseline;
+            ctx.fillText(text, x, y);
+            ctx.restore();
+          });
+        });
+      }
+    };
+    Chart.register(valueLabelPlugin);
+
+    function initRelationshipChart() {
+      new Chart(document.getElementById('chartRelationship'), {
+        type: 'bar',
+        data: {
+          labels: ['朋友/其他\n(N=101)', '亲属\n(N=127)', '夫妻\n(N=106)'],
+          datasets: [
+            { label: '女性持家提及率（%）', data: [3.0, 28.3, 49.1], backgroundColor: colors.purple, borderRadius: 5, barThickness: 25, dataLabels: { formatter: v => v.toFixed(1) + '%', color: colors.purple } },
+            { label: '女性持家提及数（封）', data: [3, 36, 52], backgroundColor: colors.purpleSoft, borderRadius: 5, barThickness: 25, xAxisID: 'x2', dataLabels: { formatter: v => v + '封', color: '#6f6a9d', weight: 600 } }
+          ]
+        },
+        options: {
+          indexAxis: 'y',
+          responsive: true,
+          maintainAspectRatio: false,
+          layout: { padding: { right: 34 } },
+          plugins: { legend: { display: false }, valueLabels: { enabled: true } },
+          scales: {
+            x: { min: 0, max: 60, ticks: { callback: v => v + '%' }, grid: { color: colors.grid }, title: { display: true, text: '女性持家提及率' } },
+            x2: { display: false, min: 0, max: 60 },
+            y: { grid: { display: false } }
+          }
+        }
+      });
+    }
+
+    const phasePlugin = {
+      id: 'phasePlugin',
+      beforeDraw(chart) {
+        if (chart.canvas.id !== 'chartTemporal') return;
+        const { ctx, chartArea, scales } = chart;
+        if (!chartArea) return;
+        const x = scales.x;
+        const band = (from, to, color) => {
+          const step = x.getPixelForTick(1) - x.getPixelForTick(0);
+          const x0 = x.getPixelForTick(from) - step / 2;
+          const x1 = x.getPixelForTick(to) + step / 2;
+          ctx.save();
+          ctx.fillStyle = color;
+          ctx.fillRect(x0, chartArea.top, x1 - x0, chartArea.bottom - chartArea.top);
+          ctx.restore();
+        };
+        band(0, 7, 'rgba(98,90,167,.07)');
+        band(8, 15, 'rgba(183,101,87,.08)');
+        band(16, 18, 'rgba(95,148,125,.08)');
+        [8, 16].forEach((idx, i) => {
+          const step = x.getPixelForTick(1) - x.getPixelForTick(0);
+          const px = x.getPixelForTick(idx) - step / 2;
+          ctx.save();
+          ctx.strokeStyle = 'rgba(38,49,61,.25)';
+          ctx.setLineDash([4, 4]);
+          ctx.beginPath();
+          ctx.moveTo(px, chartArea.top);
+          ctx.lineTo(px, chartArea.bottom);
+          ctx.stroke();
+          ctx.fillStyle = colors.muted;
+          ctx.font = '11px "Microsoft YaHei", sans-serif';
+          ctx.fillText(i === 0 ? '1938' : '1950', px + 5, chartArea.top + 16);
+          ctx.restore();
+        });
+      }
+    };
+    Chart.register(phasePlugin);
+
+    function initTemporalChart() {
+      const years = [1930,1931,1932,1933,1934,1935,1936,1937,1938,1939,1940,1945,1946,1947,1948,1949,1950,1951,1952];
+      const counts = [53,21,19,39,14,7,18,19,15,11,13,4,10,4,15,24,42,4,2];
+      const rates = [5.7,38.1,26.3,10.3,42.9,0,11.1,21.1,33.3,36.4,46.2,75.0,20.0,50.0,73.3,25.0,35.7,75.0,100.0];
+      new Chart(document.getElementById('chartTemporal'), {
+        type: 'bar',
+        data: {
+          labels: years,
+          datasets: [
+            { label: '信件数量', data: counts, backgroundColor: 'rgba(139,137,130,.32)', borderColor: 'rgba(139,137,130,.58)', borderWidth: 1, borderRadius: 3, yAxisID: 'y', dataLabels: { formatter: v => v, color: '#74716c', fontSize: 10, offset: 5, display: ({ chart, value, dataIndex }) => chart.width > 760 || value >= 18 || dataIndex % 3 === 0 } },
+            { label: '女性持家提及率（%）', data: rates, type: 'line', borderColor: colors.purple, backgroundColor: colors.purple, pointRadius: 3.5, pointHoverRadius: 5, borderWidth: 2, tension: .28, yAxisID: 'y2', dataLabels: { position: 'point', formatter: v => v.toFixed(v % 1 ? 1 : 0) + '%', color: colors.purple, fontSize: 10, offset: 8, display: ({ chart, value, dataIndex }) => chart.width > 760 || dataIndex % 3 === 0 || value >= 75 || value === 0 } }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          layout: { padding: { top: 18, right: 12 } },
+          plugins: { legend: { display: false }, valueLabels: { enabled: true } },
+          scales: {
+            x: { ticks: { maxRotation: 45, minRotation: 0 }, grid: { display: false } },
+            y: { position: 'left', min: 0, title: { display: true, text: '信件数量（封）' }, grid: { color: colors.grid } },
+            y2: { position: 'right', min: 0, max: 110, title: { display: true, text: '女性持家提及率（%）' }, ticks: { callback: v => v + '%' }, grid: { display: false } }
+          }
+        }
+      });
+      addLegend('temporalLegend', [
+        { color: 'rgba(139,137,130,.45)', label: '信件数量' },
+        { color: colors.purple, label: '持家提及率' },
+        { color: 'rgba(98,90,167,.20)', label: '战前' },
+        { color: 'rgba(183,101,87,.22)', label: '战时及前后' },
+        { color: 'rgba(95,148,125,.22)', label: '战后恢复' }
+      ]);
+    }
+
+    function initEmotionStacked() {
+      new Chart(document.getElementById('chartEmotionStacked'), {
+        type: 'bar',
+        data: {
+          labels: ['女性持家提及组\n(N=91)', '未提及组\n(N=243)'],
+          datasets: [
+            { label: '正面情感', data: [22.0, 42.4], backgroundColor: colors.teal, borderRadius: 5 },
+            { label: '中性事务', data: [58.2, 39.5], backgroundColor: colors.purple, borderRadius: 5 },
+            { label: '负面压力', data: [19.8, 18.1], backgroundColor: colors.coral, borderRadius: 5 }
+          ]
+        },
+        options: {
+          indexAxis: 'y',
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => `${ctx.dataset.label}: ${ctx.raw.toFixed(1)}%` } } },
+          scales: {
+            x: { stacked: true, max: 100, ticks: { callback: v => v + '%' }, grid: { color: colors.grid } },
+            y: { stacked: true, grid: { display: false } }
+          }
+        },
+        plugins: [{
+          id: 'stackLabels',
+          afterDatasetsDraw(chart) {
+            const { ctx } = chart;
+            chart.data.datasets.forEach((ds, di) => {
+              chart.getDatasetMeta(di).data.forEach((bar, bi) => {
+                const val = ds.data[bi];
+                if (val < 8) return;
+                const p = bar.getCenterPoint();
+                ctx.save();
+                ctx.fillStyle = '#fff';
+                ctx.font = '600 11px "Microsoft YaHei", sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(val.toFixed(1) + '%', p.x, p.y);
+                ctx.restore();
+              });
+            });
+          }
+        }]
+      });
+      addLegend('emotionStackedLegend', [
+        { color: colors.teal, label: '正面情感' },
+        { color: colors.purple, label: '中性事务' },
+        { color: colors.coral, label: '负面压力' }
+      ]);
+    }
+
+    const emotionData = [
+      { name: '关心', yes: 66, no: 125, sig: true },
+      { name: '嘱咐', yes: 52, no: 89, sig: true },
+      { name: '思念', yes: 19, no: 81, sig: true },
+      { name: '告知', yes: 30, no: 46, sig: false },
+      { name: '愁苦', yes: 18, no: 30, sig: false },
+      { name: '询问', yes: 18, no: 21, sig: true },
+      { name: '欣慰', yes: 9, no: 16, sig: false },
+      { name: '致歉', yes: 13, no: 22, sig: false },
+      { name: '商量', yes: 4, no: 5, sig: false }
+    ];
+    let emotionChart;
+    function emotionValues(mode, group) {
+      const n = group === 'yes' ? 91 : 243;
+      return emotionData.map(d => mode === 'rate' ? +(d[group] / n * 100).toFixed(1) : d[group]);
+    }
+    function initEmotionFrequency() {
+      const mode = document.getElementById('emotionMode').value;
+      emotionChart = new Chart(document.getElementById('chartEmotionFrequency'), {
+        type: 'bar',
+        data: {
+          labels: emotionData.map(d => d.sig ? d.name + ' *' : d.name),
+          datasets: [
+            { label: '女性持家提及组', data: emotionValues(mode, 'yes'), backgroundColor: 'rgba(98,90,167,.72)', borderColor: colors.purple, borderWidth: 1, borderRadius: 4, dataLabels: { formatter: v => document.getElementById('emotionMode').value === 'rate' ? v.toFixed(1) + '%' : v + '封', color: colors.purple, display: ({ chart, dataIndex }) => chart.width > 620 || dataIndex % 2 === 0 } },
+            { label: '未提及组', data: emotionValues(mode, 'no'), backgroundColor: 'rgba(139,137,130,.55)', borderColor: colors.gray, borderWidth: 1, borderRadius: 4, dataLabels: { formatter: v => document.getElementById('emotionMode').value === 'rate' ? v.toFixed(1) + '%' : v + '封', color: '#6f6d67', display: ({ chart, dataIndex }) => chart.width > 620 || dataIndex % 2 === 0 } }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          layout: { padding: { top: 18 } },
+          plugins: { legend: { display: false }, valueLabels: { enabled: true } },
+          scales: {
+            x: { grid: { display: false } },
+            y: { min: 0, max: 85, title: { display: true, text: '出现率（%）' }, ticks: { callback: v => v + '%' }, grid: { color: colors.grid } }
+          }
+        }
+      });
+      addLegend('emotionFrequencyLegend', [
+        { color: 'rgba(98,90,167,.72)', label: '女性持家提及组（N=91）' },
+        { color: 'rgba(139,137,130,.55)', label: '未提及组（N=243）' },
+        { color: colors.amber, label: '* 组间差异显著' }
+      ]);
+      document.getElementById('emotionMode').addEventListener('change', (event) => {
+        const next = event.target.value;
+        emotionChart.data.datasets[0].data = emotionValues(next, 'yes');
+        emotionChart.data.datasets[1].data = emotionValues(next, 'no');
+        emotionChart.options.scales.y.max = next === 'rate' ? 85 : 140;
+        emotionChart.options.scales.y.title.text = next === 'rate' ? '出现率（%）' : '出现次数（封）';
+        emotionChart.options.scales.y.ticks.callback = next === 'rate' ? (v => v + '%') : (v => v);
+        document.getElementById('emotionFrequencyCaption').textContent = next === 'rate'
+          ? '注：同一封信可同时含多种表达；星号标记组间差异显著的表达类型。'
+          : '注：当前显示绝对频次；由于两组样本量不同，解释时应同时参考出现率模式。';
+        emotionChart.update();
+      });
+    }
+
+    function initTaskTypes() {
+      const tasks = [
+        { label: '医疗健康护理\n与时局应对', yes: 5.5, no: 21.0 },
+        { label: '房产土地置业\n与商业社团', yes: 9.9, no: 9.5 },
+        { label: '家庭经济筹措\n与债务处理', yes: 93.4, no: 88.1 },
+        { label: '银信物品寄送\n与托带查收', yes: 25.3, no: 17.7 },
+        { label: '婚丧嫁娶与\n宗族祭祀礼仪', yes: 23.1, no: 13.2 },
+        { label: '子女抚养教育\n与过继嗣续', yes: 19.8, no: 6.6 },
+        { label: '家庭纠纷调解\n与长辈劝诫', yes: 39.6, no: 23.9 },
+        { label: '出入国境手续\n与跨国维系', yes: 52.7, no: 36.2 }
+      ];
+      new Chart(document.getElementById('chartTaskTypes'), {
+        type: 'scatter',
+        data: {
+          labels: tasks.map(d => d.label),
+          datasets: [
+            { label: '女性持家提及组', data: tasks.map(d => ({ x: d.yes, y: d.label })), pointRadius: 6, pointHoverRadius: 7, backgroundColor: colors.coral, dataLabels: { axis: 'x', position: ({ dataIndex, raw }) => raw.x >= tasks[dataIndex].no ? 'right' : 'left', formatter: v => v.toFixed(1) + '%', color: colors.coral, fontSize: 10, display: ({ chart }) => chart.width > 480 } },
+            { label: '未提及组', data: tasks.map(d => ({ x: d.no, y: d.label })), pointRadius: 6, pointHoverRadius: 7, backgroundColor: colors.gray, dataLabels: { axis: 'x', position: ({ dataIndex, raw }) => raw.x >= tasks[dataIndex].yes ? 'right' : 'left', formatter: v => v.toFixed(1) + '%', color: '#6f6d67', fontSize: 10, display: ({ chart }) => chart.width > 480 } }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          layout: { padding: { left: 8, right: 38 } },
+          plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, usePointStyle: true } }, tooltip: { callbacks: { label: ctx => `${ctx.dataset.label}: ${ctx.raw.x.toFixed(1)}%` } }, valueLabels: { enabled: true } },
+          scales: {
+            x: { min: 0, max: 100, ticks: { callback: v => v + '%' }, grid: { color: colors.grid }, title: { display: true, text: '出现率' } },
+            y: { type: 'category', labels: tasks.map(d => d.label), ticks: { autoSkip: false, font: { size: 11 } }, grid: { display: false } }
+          }
+        },
+        plugins: [{
+          id: 'dumbbellLines',
+          beforeDatasetsDraw(chart) {
+            const { ctx, scales } = chart;
+            tasks.forEach((d, i) => {
+              ctx.save();
+              ctx.strokeStyle = d.yes >= d.no ? 'rgba(183,101,87,.44)' : 'rgba(139,137,130,.34)';
+              ctx.lineWidth = 2;
+              ctx.beginPath();
+              ctx.moveTo(scales.x.getPixelForValue(d.no), scales.y.getPixelForValue(d.label));
+              ctx.lineTo(scales.x.getPixelForValue(d.yes), scales.y.getPixelForValue(d.label));
+              ctx.stroke();
+              ctx.restore();
+            });
+          }
+        }]
+      });
+    }
+
+    function initBoxplot() {
+      const canvas = document.getElementById('boxCanvas');
+      const ctx = canvas.getContext('2d');
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.getBoundingClientRect();
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+      ctx.scale(dpr, dpr);
+      const W = rect.width, H = rect.height;
+      const m = { l: 64, r: 28, t: 30, b: 64 };
+      const plotW = W - m.l - m.r, plotH = H - m.t - m.b;
+      const groups = [
+        { label: ['女性持家', '提及组', 'N=68'], color: colors.purple, fill: 'rgba(98,90,167,.14)', q1: 44, median: 150, q3: 376.875, min: 3.5, max: 1800 },
+        { label: ['未提及组', 'N=204'], color: colors.gray, fill: 'rgba(139,137,130,.12)', q1: 13.2, median: 52.5, q3: 270, min: 0.5, max: 1800 }
+      ];
+      const logMin = Math.log10(1), logMax = Math.log10(2500);
+      const y = v => m.t + plotH - ((Math.log10(Math.max(v, 1)) - logMin) / (logMax - logMin)) * plotH;
+      ctx.clearRect(0, 0, W, H);
+      ctx.font = '11px "Microsoft YaHei", sans-serif';
+      ctx.fillStyle = colors.muted;
+      ctx.strokeStyle = colors.grid;
+      [1,5,10,50,100,500,1000,2500].forEach(v => {
+        const py = y(v);
+        ctx.beginPath(); ctx.moveTo(m.l, py); ctx.lineTo(W - m.r, py); ctx.stroke();
+        ctx.fillText(v, 20, py + 4);
+      });
+      groups.forEach((g, i) => {
+        const cx = m.l + (i + .5) * plotW / 2;
+        const bw = Math.min(100, plotW / 5);
+        const yQ1 = y(g.q1), yQ3 = y(g.q3), yMed = y(g.median), yMin = y(g.min), yMax = y(g.max);
+        ctx.fillStyle = g.fill;
+        ctx.fillRect(cx - bw/2, yQ3, bw, yQ1 - yQ3);
+        ctx.strokeStyle = g.color; ctx.lineWidth = 1.5;
+        ctx.strokeRect(cx - bw/2, yQ3, bw, yQ1 - yQ3);
+        ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(cx - bw/2, yMed); ctx.lineTo(cx + bw/2, yMed); ctx.stroke();
+        ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(cx, yQ3); ctx.lineTo(cx, yMax); ctx.moveTo(cx - 18, yMax); ctx.lineTo(cx + 18, yMax); ctx.moveTo(cx, yQ1); ctx.lineTo(cx, yMin); ctx.moveTo(cx - 18, yMin); ctx.lineTo(cx + 18, yMin); ctx.stroke();
+        ctx.fillStyle = g.color; ctx.font = '12px "Microsoft YaHei", sans-serif'; ctx.textAlign = 'left';
+        ctx.fillText('中位数 ' + g.median, cx + bw/2 + 12, yMed + 4);
+        ctx.fillStyle = colors.ink; ctx.textAlign = 'center'; ctx.font = '12px "Microsoft YaHei", sans-serif';
+        g.label.forEach((line, li) => ctx.fillText(line, cx, H - m.b + 20 + li * 16));
+      });
+      const x1 = m.l + .5 * plotW / 2, x2 = m.l + 1.5 * plotW / 2;
+      ctx.strokeStyle = colors.muted; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(x1, 20); ctx.lineTo(x1, 10); ctx.lineTo(x2, 10); ctx.lineTo(x2, 20); ctx.stroke();
+      ctx.fillStyle = colors.ink; ctx.textAlign = 'center'; ctx.font = '12px "Microsoft YaHei", sans-serif';
+      ctx.fillText('P < 0.001', (x1 + x2) / 2, 8);
+    }
+
+    const netEdges = [
+      {from:'詹廷团',to:'陈美清',total:101,hk:48,rel:'夫妻'}, {from:'陈永海',to:'詹廷团',total:11,hk:0,rel:'朋友'},
+      {from:'詹廷团',to:'詹侯连',total:10,hk:2,rel:'叔侄'}, {from:'詹廷耀',to:'詹廷团',total:9,hk:2,rel:'兄弟'},
+      {from:'詹廷团',to:'荷草',total:8,hk:5,rel:'婶侄'}, {from:'陈取培',to:'詹廷团',total:8,hk:2,rel:'妹夫'},
+      {from:'詹廷团',to:'詹炳杰',total:7,hk:4,rel:'父子'}, {from:'詹廷秋',to:'詹廷团',total:6,hk:2,rel:'兄弟'},
+      {from:'詹廷服',to:'詹廷团',total:5,hk:1,rel:'堂兄弟'}, {from:'陈取培',to:'陈荷錬',total:5,hk:2,rel:'兄妹'},
+      {from:'詹廷针',to:'詹廷团',total:5,hk:1,rel:'堂兄弟'}, {from:'粘芳安',to:'詹廷团',total:4,hk:0,rel:'表兄弟'},
+      {from:'林秀香',to:'陈美清',total:3,hk:2,rel:'干姐妹'}, {from:'陈而祯',to:'詹廷团',total:3,hk:0,rel:'朋友'},
+      {from:'詹廷服',to:'荷草',total:3,hk:2,rel:'叔侄'}, {from:'庄垂注',to:'詹廷团',total:3,hk:0,rel:'朋友'},
+      {from:'陈取硕',to:'詹廷团',total:3,hk:0,rel:'妹夫'}, {from:'陈德扁',to:'詹廷团',total:3,hk:0,rel:'朋友'},
+      {from:'黄昭甚',to:'詹廷团',total:3,hk:0,rel:'同事'}, {from:'詹侯连',to:'陈美清',total:2,hk:1,rel:'叔侄媳'},
+      {from:'陈美清',to:'詹廷团',total:2,hk:2,rel:'夫妻'}, {from:'陈琼琳',to:'詹廷团',total:2,hk:1,rel:'朋友'},
+      {from:'詹子明',to:'詹廷团',total:2,hk:0,rel:'宗兄弟'}, {from:'詹侯陵',to:'詹廷团',total:2,hk:0,rel:'宗兄弟'},
+      {from:'詹孟杉',to:'詹廷团',total:2,hk:0,rel:'宗爷孙'}, {from:'詹廷针',to:'詹侯连',total:2,hk:0,rel:'叔侄'},
+      {from:'荷草',to:'詹廷团',total:1,hk:1,rel:'婶侄'}, {from:'詹廷服',to:'陈美清',total:1,hk:1,rel:'叔嫂'},
+      {from:'詹廷耀',to:'陈美清',total:1,hk:1,rel:'叔嫂'}, {from:'詹廷针',to:'詹炳杰',total:1,hk:1,rel:'叔侄'},
+      {from:'詹廷秋',to:'陈美清',total:1,hk:1,rel:'叔嫂'}, {from:'陈取培',to:'陈美清',total:1,hk:1,rel:'兄妹'},
+      {from:'詹廷团',to:'詹炳灿',total:1,hk:1,rel:'父子'}, {from:'乌辣丈夫',to:'乌辣',total:1,hk:1,rel:'夫妻'}
+    ];
+    const netPositions = {
+      '詹廷团':{x:540,y:260}, '陈美清':{x:250,y:170}, '荷草':{x:770,y:165}, '陈荷錬':{x:830,y:320},
+      '詹炳杰':{x:390,y:410}, '詹炳灿':{x:620,y:420}, '詹侯连':{x:760,y:70}, '陈取培':{x:880,y:235},
+      '詹廷耀':{x:340,y:70}, '詹廷秋':{x:170,y:135}, '詹廷服':{x:885,y:115}, '詹廷针':{x:330,y:345},
+      '陈永海':{x:640,y:60}, '粘芳安':{x:215,y:350}, '庄垂注':{x:150,y:260}, '陈取硕':{x:940,y:350},
+      '陈而祯':{x:150,y:425}, '陈德扁':{x:930,y:435}, '黄昭甚':{x:660,y:470}, '林秀香':{x:150,y:175},
+      '陈琼琳':{x:445,y:470}, '詹子明':{x:340,y:470}, '詹侯陵':{x:835,y:465}, '詹孟杉':{x:755,y:480},
+      '乌辣':{x:210,y:470}, '乌辣丈夫':{x:110,y:470}
+    };
+    const femaleNodes = new Set(['陈美清','荷草','陈荷錬','乌辣']);
+    const hubNodes = new Set(['詹廷团','詹侯连','詹炳杰','詹炳灿']);
+
+    function initNetwork() {
+      const canvas = document.getElementById('netCanvas');
+      const ctx = canvas.getContext('2d');
+      const tooltip = document.getElementById('netTooltip');
+      const nodeMap = {};
+      netEdges.forEach(e => {
+        [e.from, e.to].forEach(n => { if (!nodeMap[n]) nodeMap[n] = { totalComm: 0, hkRecv: 0, hkSend: 0 }; nodeMap[n].totalComm += e.total; });
+        nodeMap[e.to].hkRecv += e.hk;
+        nodeMap[e.from].hkSend += e.hk;
+      });
+      let showLabels = true, showHKOnly = false, hover = null;
+      const radius = name => Math.max(7, Math.min(30, Math.log((nodeMap[name]?.totalComm || 0) + 1) * 6));
+      const nodeColor = name => femaleNodes.has(name) && nodeMap[name]?.hkRecv ? colors.coral : (hubNodes.has(name) ? colors.purple : colors.gray);
+      const edgeColor = e => e.hk > 0 ? `rgba(183,101,87,${(0.42 + (e.hk / e.total) * .48).toFixed(2)})` : 'rgba(139,137,130,.26)';
+      function draw() {
+        const rect = canvas.getBoundingClientRect();
+        const sx = canvas.width / rect.width, sy = canvas.height / rect.height;
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        netEdges.forEach(e => {
+          if (showHKOnly && !e.hk) return;
+          const p1 = netPositions[e.from], p2 = netPositions[e.to];
+          if (!p1 || !p2) return;
+          const r1 = radius(e.from), r2 = radius(e.to);
+          const dx = p2.x - p1.x, dy = p2.y - p1.y, dist = Math.hypot(dx, dy) || 1;
+          const x1 = (p1.x + dx/dist*r1) * sx, y1 = (p1.y + dy/dist*r1) * sy;
+          const x2 = (p2.x - dx/dist*r2) * sx, y2 = (p2.y - dy/dist*r2) * sy;
+          ctx.save();
+          ctx.strokeStyle = edgeColor(e);
+          ctx.lineWidth = Math.max(1, Math.min(8, Math.log(e.total + 1) * 1.9)) * sx;
+          if (!e.hk) ctx.setLineDash([5 * sx, 4 * sx]);
+          ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+          ctx.restore();
+        });
+        Object.entries(netPositions).forEach(([name, p]) => {
+          if (!nodeMap[name]) return;
+          const r = radius(name) * sx;
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(p.x * sx, p.y * sy, r + (hover === name ? 4 : 0), 0, Math.PI * 2);
+          ctx.fillStyle = nodeColor(name);
+          ctx.globalAlpha = .9;
+          ctx.fill();
+          ctx.strokeStyle = '#fff';
+          ctx.lineWidth = femaleNodes.has(name) ? 2.2 * sx : 1.2 * sx;
+          ctx.stroke();
+          if (showLabels) {
+            ctx.globalAlpha = 1;
+            ctx.fillStyle = femaleNodes.has(name) ? '#8f3c32' : colors.ink;
+            ctx.font = `${femaleNodes.has(name) ? 13 : 12}px "Microsoft YaHei", sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.fillText(name.length > 4 ? name.slice(0,4) + '…' : name, p.x * sx, p.y * sy + r + 16);
+          }
+          if (femaleNodes.has(name) && nodeMap[name].hkRecv) {
+            ctx.fillStyle = colors.amber;
+            ctx.font = '12px "Microsoft YaHei", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('★' + nodeMap[name].hkRecv, p.x * sx, p.y * sy - r - 7);
+          }
+          ctx.restore();
+        });
+      }
+      function hitTest(event) {
+        const rect = canvas.getBoundingClientRect();
+        const x = (event.clientX - rect.left) * (1060 / rect.width);
+        const y = (event.clientY - rect.top) * (520 / rect.height);
+        return Object.entries(netPositions).find(([name, p]) => {
+          const r = radius(name);
+          return Math.hypot(x - p.x, y - p.y) <= r + 6;
+        })?.[0] || null;
+      }
+      canvas.addEventListener('mousemove', e => {
+        hover = hitTest(e);
+        canvas.style.cursor = hover ? 'pointer' : 'default';
+        if (hover) {
+          const n = nodeMap[hover];
+          tooltip.innerHTML = `<strong>${hover}</strong><br>通信总量：${n.totalComm}封<br>${n.hkRecv ? '收到持家提及：' + n.hkRecv + '封<br>' : ''}${n.hkSend ? '发出持家提及：' + n.hkSend + '封' : ''}`;
+          tooltip.style.display = 'block';
+          tooltip.style.left = e.clientX + 14 + 'px';
+          tooltip.style.top = e.clientY + 14 + 'px';
+        } else {
+          tooltip.style.display = 'none';
+        }
+        draw();
+      });
+      canvas.addEventListener('mouseleave', () => { hover = null; tooltip.style.display = 'none'; draw(); });
+      document.getElementById('showLabels').addEventListener('change', e => { showLabels = e.target.checked; draw(); });
+      document.getElementById('showHKOnly').addEventListener('change', e => { showHKOnly = e.target.checked; draw(); });
+      draw();
+    }
+
+    function initAll() {
+      initRelationshipChart();
+      initTemporalChart();
+      initEmotionStacked();
+      initEmotionFrequency();
+      initNetwork();
+      initBoxplot();
+      initTaskTypes();
+      window.addEventListener('resize', () => {
+        clearTimeout(window.__boxResize);
+        window.__boxResize = setTimeout(initBoxplot, 120);
+      });
+    }
+
+    if (window.Chart) {
+      initAll();
+    } else {
+      document.body.insertAdjacentHTML('afterbegin', '<div style="padding:16px;color:#8f3c32">Chart.js 未能加载，请检查网络后刷新页面。</div>');
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>汇款金额箱线图 - 侨批研究</title>
+<link rel="stylesheet" href="common.css">
+</head>
+<body>
+<div class="container">
+<nav class="nav"><a href="index.html">&larr; 返回首页</a></nav>
+
+<style>
+h2.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}
+.fig-caption{font-size:12px;color:var(--color-text-secondary);margin-top:10px;line-height:1.6;max-width:640px}
+.fig-label{font-size:13px;font-weight:500;color:var(--color-text-primary);margin-bottom:6px}
+</style>
+<h2 class="sr-only">新图：汇款金额箱线图，对比女性持家提及组与未提及组的折算大米数量分布</h2>
+<div style="padding:1rem 0 0">
+<div class="fig-label">图（新）　两组汇款金额分布对比（换算后大米斤数，箱线图）</div>
+<canvas id="fig_box" width="640" height="340" role="img" aria-label="箱线图对比，女性持家提及组中位数150斤大米，显著高于未提及组52.5斤">女性持家提及组汇款金额中位数为未提及组约3倍，差异统计显著（U=8940.50，P=0.000359）。</canvas>
+<div class="fig-caption">注：纵轴为汇款折算大米斤数（对数尺度，以减少离群值视觉压缩）。箱体为四分位区间（Q1–Q3），箱内横线为中位数，须线延伸至1.5×IQR范围内的极值，圆点为离群值。★ P&lt;0.001（Mann-Whitney U检验，U=8940.50，P=0.000359）。N₁（持家提及）=68，N₀（未提及）=204。</div>
+</div>
+<script>
+const isDark = matchMedia('(prefers-color-scheme: dark)').matches;
+const c = document.getElementById('fig_box');
+const ctx2 = c.getContext('2d');
+c.width = 640; c.height = 340;
+
+const textColor = isDark ? '#c2c0b6' : '#3d3d3a';
+const gridColor = isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.07)';
+
+const groups = [
+  {
+    label: '女性持家\n提及组\n(N=68)',
+    color: isDark?'#7F77DD':'#534AB7',
+    light: isDark?'rgba(127,119,221,0.18)':'rgba(83,74,183,0.12)',
+    q1: 44, median: 150, q3: 376.875, min: 3.5, max: 1800,
+    outliers: [1800, 900, 700, 600, 550, 500, 480],
+    mean: 349.8
+  },
+  {
+    label: '未提及组\n(N=204)',
+    color: isDark?'#888780':'#5F5E5A',
+    light: isDark?'rgba(136,135,128,0.18)':'rgba(95,94,90,0.10)',
+    q1: 13.2, median: 52.5, q3: 270, min: 0.5, max: 1800,
+    outliers: [1800, 1500, 1200, 1000, 900, 800, 750, 700],
+    mean: 179.2
+  }
+];
+
+const marginL = 70, marginR = 30, marginT = 30, marginB = 60;
+const W = c.width, H = c.height;
+const plotW = W - marginL - marginR;
+const plotH = H - marginT - marginB;
+
+const logMin = Math.log10(1), logMax = Math.log10(2500);
+function yPos(val) {
+  const lv = Math.log10(Math.max(val, 1));
+  return marginT + plotH - ((lv - logMin) / (logMax - logMin)) * plotH;
+}
+
+ctx2.clearRect(0, 0, W, H);
+
+ctx2.font = '10px sans-serif';
+ctx2.fillStyle = textColor;
+ctx2.strokeStyle = gridColor;
+[1,5,10,50,100,500,1000,2500].forEach(v => {
+  const y = yPos(v);
+  ctx2.beginPath(); ctx2.moveTo(marginL, y); ctx2.lineTo(W-marginR, y);
+  ctx2.stroke();
+  ctx2.fillText(v, marginL-36, y+4);
+});
+ctx2.save();
+ctx2.translate(18, H/2);
+ctx2.rotate(-Math.PI/2);
+ctx2.fillStyle = textColor;
+ctx2.font = '11px sans-serif';
+ctx2.fillText('汇款折算大米（斤，对数轴）', -70, 0);
+ctx2.restore();
+
+groups.forEach((g, gi) => {
+  const cx = marginL + (gi + 0.5) * plotW / 2;
+  const bw = 90;
+
+  const yQ1 = yPos(g.q1), yQ3 = yPos(g.q3), yMed = yPos(g.median);
+  const yWlo = yPos(g.min), yWhi = yPos(g.max);
+
+  ctx2.fillStyle = g.light;
+  ctx2.fillRect(cx-bw/2, yQ3, bw, yQ1-yQ3);
+  ctx2.strokeStyle = g.color;
+  ctx2.lineWidth = 1.5;
+  ctx2.strokeRect(cx-bw/2, yQ3, bw, yQ1-yQ3);
+
+  ctx2.strokeStyle = g.color;
+  ctx2.lineWidth = 2.5;
+  ctx2.beginPath(); ctx2.moveTo(cx-bw/2, yMed); ctx2.lineTo(cx+bw/2, yMed); ctx2.stroke();
+
+  ctx2.strokeStyle = g.color;
+  ctx2.lineWidth = 1;
+  ctx2.beginPath(); ctx2.moveTo(cx, yQ3); ctx2.lineTo(cx, yWhi); ctx2.stroke();
+  ctx2.beginPath(); ctx2.moveTo(cx-15, yWhi); ctx2.lineTo(cx+15, yWhi); ctx2.stroke();
+  ctx2.beginPath(); ctx2.moveTo(cx, yQ1); ctx2.lineTo(cx, yWlo); ctx2.stroke();
+  ctx2.beginPath(); ctx2.moveTo(cx-15, yWlo); ctx2.lineTo(cx+15, yWlo); ctx2.stroke();
+
+  ctx2.fillStyle = textColor;
+  ctx2.font = '10px sans-serif';
+  ctx2.textAlign = 'center';
+
+  ctx2.fillStyle = g.color;
+  ctx2.font = '11px sans-serif';
+  ctx2.fillText('中位数 ' + g.median, cx + 58, yMed + 4);
+
+  ctx2.fillStyle = textColor;
+  ctx2.font = '11px sans-serif';
+  const lines = g.label.split('\n');
+  lines.forEach((l, li) => {
+    ctx2.fillText(l, cx, H - marginB + 14 + li*14);
+  });
+});
+
+ctx2.strokeStyle = isDark?'#c2c0b6':'#5F5E5A';
+ctx2.lineWidth = 0.8;
+const cx1 = marginL + 0.5*plotW/2, cx2 = marginL + 1.5*plotW/2;
+const sigY = marginT + 5;
+ctx2.beginPath(); ctx2.moveTo(cx1, sigY+12); ctx2.lineTo(cx1, sigY); ctx2.lineTo(cx2, sigY); ctx2.lineTo(cx2, sigY+12); ctx2.stroke();
+ctx2.fillStyle = isDark?'#c2c0b6':'#3d3d3a';
+ctx2.font = '12px sans-serif';
+ctx2.textAlign = 'center';
+ctx2.fillText('★ P < 0.001', (cx1+cx2)/2, sigY - 3);
+</script>
+
+</div>
+</body>
+</html>

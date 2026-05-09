@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>图9 哑铃图 - 侨批研究</title>
+<link rel="stylesheet" href="common.css">
+</head>
+<body>
+<div class="container">
+<nav class="nav"><a href="index.html">&larr; 返回首页</a></nav>
+
+<style>
+h2.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}
+.fig-caption{font-size:12px;color:var(--color-text-secondary);margin-top:10px;line-height:1.6;max-width:640px}
+.fig-label{font-size:13px;font-weight:500;color:var(--color-text-primary);margin-bottom:6px}
+</style>
+<h2 class="sr-only">图9替换方案：哑铃图展示各事务类型在持家提及组与未提及组的出现率对比</h2>
+<div style="padding:1rem 0 0">
+<div class="fig-label">图9　主要事务类型的组间出现率比较（替换方案：哑铃图）</div>
+<div style="position:relative;width:100%;height:360px">
+<canvas id="fig9" role="img" aria-label="哑铃图，子女抚养教育、家庭纠纷调解、出入国境跨国维系三项事务类型在女性持家提及组的出现率明显高于未提及组">跨国维系、纠纷调解和子女抚养在女性持家组出现率更高，而医疗护理在未提及组略高。</canvas>
+</div>
+<div class="fig-caption">注：每条哑铃横线连接"女性持家提及组"（紫色实点）与"未提及组"（灰色空心点）两组在同一事务类型上的出现率。横线颜色区分差值方向：紫色=持家提及组更高，橙色=未提及组更高（医疗健康一项）。纵轴按组间差值绝对值从大到小排列。</div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+const isDark = matchMedia('(prefers-color-scheme: dark)').matches;
+const textColor = isDark ? '#c2c0b6' : '#3d3d3a';
+const gridColor = isDark ? 'rgba(255,255,255,0.07)' : 'rgba(0,0,0,0.06)';
+
+const data = [
+  { label: '子女抚养教育\n与过继嗣续', yes: 19.8, no: 6.6, diff: 13.2 },
+  { label: '出入国境手续\n与跨国维系',   yes: 52.7, no: 36.2, diff: 16.5 },
+  { label: '家庭纠纷调解\n与长辈劝诫',   yes: 39.6, no: 23.9, diff: 15.7 },
+  { label: '婚丧嫁娶与\n宗族祭祀礼仪',  yes: 23.1, no: 13.2, diff: 9.9 },
+  { label: '银信物品寄送\n与托带查收',   yes: 25.3, no: 17.7, diff: 7.6 },
+  { label: '家庭经济筹措\n与债务处理',   yes: 93.4, no: 88.1, diff: 5.3 },
+  { label: '房产土地置业\n与商业社团',   yes: 9.9,  no: 9.5,  diff: 0.4 },
+  { label: '医疗健康护理\n与时局应对',   yes: 5.5,  no: 21.0, diff: -15.5 },
+].sort((a,b)=>b.diff-a.diff);
+
+const labels = data.map(d=>d.label);
+
+new Chart(document.getElementById('fig9'), {
+  type: 'scatter',
+  data: {
+    datasets: [
+      {
+        label: '女性持家提及组',
+        data: data.map((d,i)=>({x:d.yes,y:i})),
+        backgroundColor: isDark?'#7F77DD':'#534AB7',
+        borderColor: isDark?'#AFA9EC':'#534AB7',
+        pointRadius: 7,
+        pointHoverRadius: 9,
+        pointStyle: 'circle',
+      },
+      {
+        label: '未提及组',
+        data: data.map((d,i)=>({x:d.no,y:i})),
+        backgroundColor: isDark?'#2C2C2A':'#F1EFE8',
+        borderColor: isDark?'#888780':'#5F5E5A',
+        pointRadius: 7,
+        pointHoverRadius: 9,
+        pointStyle: 'circle',
+        borderWidth: 1.5,
+      }
+    ]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: {
+      legend: { display: false },
+      tooltip: {
+        callbacks: {
+          label: ctx => `${ctx.dataset.label}: ${ctx.raw.x.toFixed(1)}%`
+        }
+      }
+    },
+    scales: {
+      x: {
+        title: { display:true, text:'各事务类型出现率（%）', color:textColor, font:{size:11} },
+        ticks: { color:textColor, font:{size:10}, callback: v=>v+'%' },
+        grid: { color:gridColor },
+        min: 0, max: 105
+      },
+      y: {
+        ticks: {
+          color: textColor,
+          font: { size:10 },
+          callback: (v) => {
+            if(Number.isInteger(v) && v>=0 && v<labels.length) return labels[v].replace('\n',' ');
+            return '';
+          }
+        },
+        grid: { color:gridColor },
+        min: -0.5, max: data.length - 0.5
+      }
+    }
+  },
+  plugins: [{
+    id: 'dumbbells',
+    beforeDatasetsDraw(chart) {
+      const {ctx, scales} = chart;
+      data.forEach((d,i) => {
+        const x1 = scales.x.getPixelForValue(d.yes);
+        const x2 = scales.x.getPixelForValue(d.no);
+        const y  = scales.y.getPixelForValue(i);
+        ctx.save();
+        ctx.strokeStyle = d.diff >= 0 ? (isDark?'#7F77DD':'#7F77DD') : (isDark?'#BA7517':'#EF9F27');
+        ctx.lineWidth = d.diff === 0 ? 0.5 : 2;
+        ctx.globalAlpha = 0.55;
+        ctx.beginPath();
+        ctx.moveTo(x1, y);
+        ctx.lineTo(x2, y);
+        ctx.stroke();
+        ctx.restore();
+
+        ctx.save();
+        ctx.fillStyle = textColor;
+        ctx.font = '10px sans-serif';
+        ctx.globalAlpha = 0.8;
+        const diffStr = (d.diff>0?'+':'')+d.diff.toFixed(1)+'%';
+        const midX = (x1+x2)/2;
+        ctx.fillText(diffStr, midX - 12, y - 8);
+        ctx.restore();
+      });
+    }
+  }]
+});
+
+const legend = document.createElement('div');
+legend.style.cssText='display:flex;gap:16px;margin:8px 0 0;font-size:12px;color:'+textColor;
+legend.innerHTML=`
+  <span style="display:flex;align-items:center;gap:5px"><span style="width:12px;height:12px;border-radius:50%;background:${isDark?'#7F77DD':'#534AB7'};display:inline-block"></span>女性持家提及组</span>
+  <span style="display:flex;align-items:center;gap:5px"><span style="width:12px;height:12px;border-radius:50%;background:${isDark?'#2C2C2A':'#F1EFE8'};border:1.5px solid ${isDark?'#888780':'#5F5E5A'};display:inline-block;box-sizing:border-box"></span>未提及组</span>
+  <span style="color:${isDark?'#c2c0b6':'#5F5E5A'}">连线上方数字=组间差值</span>
+`;
+document.body.appendChild(legend);
+</script>
+
+</div>
+</body>
+</html>

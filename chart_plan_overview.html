@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>图表规划清单 - 侨批研究</title>
+<link rel="stylesheet" href="common.css">
+</head>
+<body>
+<div class="container">
+<nav class="nav"><a href="index.html">&larr; 返回首页</a></nav>
+
+<style>
+h2.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}
+.section{margin-bottom:1.5rem}
+.section-title{font-size:14px;font-weight:500;color:var(--color-text-primary);margin-bottom:8px;padding-bottom:6px;border-bottom:0.5px solid var(--color-border-tertiary)}
+.card-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px}
+.chart-card{background:var(--color-background-primary);border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-lg);padding:12px 14px;transition:border-color .15s}
+.chart-card:hover{border-color:var(--color-border-secondary)}
+.chart-card.existing{border-left:3px solid #7F77DD}
+.chart-card.new-high{border-left:3px solid #1D9E75}
+.chart-card.new-mid{border-left:3px solid #BA7517}
+.tag{display:inline-block;font-size:11px;padding:2px 7px;border-radius:4px;margin-bottom:6px}
+.tag-exist{background:#EEEDFE;color:#3C3489}
+.tag-new{background:#E1F5EE;color:#085041}
+.tag-alt{background:#FAEEDA;color:#633806}
+.card-title{font-size:13px;font-weight:500;color:var(--color-text-primary);margin-bottom:3px}
+.card-desc{font-size:12px;color:var(--color-text-secondary);line-height:1.5}
+.legend{display:flex;gap:16px;margin-bottom:1rem;flex-wrap:wrap}
+.leg-item{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--color-text-secondary)}
+.leg-dot{width:12px;height:12px;border-radius:2px}
+</style>
+<h2 class="sr-only">论文可实现图表规划清单，共18张图表，分为现有图表替换方案和新增图表两类</h2>
+<div style="padding:1rem 0">
+<div class="legend">
+  <div class="leg-item"><div class="leg-dot" style="background:#7F77DD"></div>现有3张（替换表达方式）</div>
+  <div class="leg-item"><div class="leg-dot" style="background:#1D9E75"></div>强烈建议新增</div>
+  <div class="leg-item"><div class="leg-dot" style="background:#BA7517"></div>可选补充新增</div>
+</div>
+
+<div class="section">
+  <div class="section-title">现有图表 — 替换为更清晰的表达方式</div>
+  <div class="card-grid">
+    <div class="chart-card existing">
+      <span class="tag tag-exist">现有图3</span>
+      <div class="card-title">关系位置分布</div>
+      <div class="card-desc">原：比例标注示意图 → 替换为<strong>分组水平条形图</strong>，同时展示绝对数量与持家率，一目了然</div>
+    </div>
+    <div class="chart-card existing">
+      <span class="tag tag-exist">现有图4</span>
+      <div class="card-title">阶段分布变化</div>
+      <div class="card-desc">原：三阶段条形图 → 替换为<strong>逐年折线图+信件量柱状图</strong>叠加，配战前/战时/战后背景色区分</div>
+    </div>
+    <div class="chart-card existing">
+      <span class="tag tag-exist">现有图9</span>
+      <div class="card-title">事务类型组间比较</div>
+      <div class="card-desc">原：差值排序柱图 → 替换为<strong>哑铃图（Dumbbell Chart）</strong>，双点连线同时展示两组绝对值与差距</div>
+    </div>
+  </div>
+</div>
+
+<div class="section">
+  <div class="section-title">强烈建议新增 — 与论文核心论点直接相关</div>
+  <div class="card-grid">
+    <div class="chart-card new-high">
+      <span class="tag tag-new">第二章配图</span>
+      <div class="card-title">样本概览摘要卡片</div>
+      <div class="card-desc">334封信件的关键统计：总量、年份跨度、写信人数、收信人数、夫妻信占比、女性持家率等，替代表1</div>
+    </div>
+    <div class="chart-card new-high">
+      <span class="tag tag-new">第三章3.1节</span>
+      <div class="card-title">逐年时序图（含历史标注）</div>
+      <div class="card-desc">1930–1952年逐年信件量（柱）+ 持家提及率（折线），标注抗战爆发(1937)、终战(1945)等节点</div>
+    </div>
+    <div class="chart-card new-high">
+      <span class="tag tag-new">第三章3.2节</span>
+      <div class="card-title">汇款金额箱线图</div>
+      <div class="card-desc">两组汇款额（换算大米斤数）的分布对比，同时标注中位数150 vs 52.5，体现资源承接差异</div>
+    </div>
+    <div class="chart-card new-high">
+      <span class="tag tag-new">第三章3.3节</span>
+      <div class="card-title">事务数量分布直方图</div>
+      <div class="card-desc">两组信件事务标签数（1–5项）频率直方图对比，中位数2 vs 3的差异可视化</div>
+    </div>
+    <div class="chart-card new-high">
+      <span class="tag tag-new">第三章3.4节</span>
+      <div class="card-title">情感结构堆叠条形图</div>
+      <div class="card-desc">两组信件情感表达（正面/中性/负面）100%堆叠对比，突显中性事务类表达占比差异48% vs 34%</div>
+    </div>
+    <div class="chart-card new-high">
+      <span class="tag tag-new">第三章3.1节</span>
+      <div class="card-title">通信关系网络图（简化版）</div>
+      <div class="card-desc">以写信人-收信人为节点，边宽代表通信频次，红色标注陈美清/荷草等高频女性持家节点</div>
+    </div>
+  </div>
+</div>
+
+<div class="section">
+  <div class="section-title">可选补充 — 丰富数据利用，但非论证必须</div>
+  <div class="card-grid">
+    <div class="chart-card new-mid">
+      <span class="tag tag-alt">数据概览</span>
+      <div class="card-title">信件类型构成图</div>
+      <div class="card-desc">汇款通知266封(79.6%)为主，劝诫嘱咐/事务托办等次之，环形图展示信件功能性质</div>
+    </div>
+    <div class="chart-card new-mid">
+      <span class="tag tag-alt">跨国结构</span>
+      <div class="card-title">跨国通信流向桑基图</div>
+      <div class="card-desc">菲律宾马尼拉/宿务 → 晋江深沪的通信流量，直观展示银信网络的地理结构</div>
+    </div>
+    <div class="chart-card new-mid">
+      <span class="tag tag-alt">语境变量</span>
+      <div class="card-title">语境变量交叉热力图</div>
+      <div class="card-desc">战争相关/移民艰辛/民间信仰 × 女性持家提及的交叉频率，验证危机语境的强化效应</div>
+    </div>
+    <div class="chart-card new-mid">
+      <span class="tag tag-alt">情感细分</span>
+      <div class="card-title">情感表达细分频率图</div>
+      <div class="card-desc">关心(126次)/思念(72次)/嘱咐(30次)/愁苦(19次)等情感标签频率，展示侨批的情感全貌</div>
+    </div>
+    <div class="chart-card new-mid">
+      <span class="tag tag-alt">经济背景</span>
+      <div class="card-title">汇款实际价值年度趋势</div>
+      <div class="card-desc">逐年汇款中位数（换算美钞），配合历史通胀背景，支撑2.1.2节关于折算必要性的论述</div>
+    </div>
+    <div class="chart-card new-mid">
+      <span class="tag tag-alt">事务结构</span>
+      <div class="card-title">事务类型共现矩阵</div>
+      <div class="card-desc">8类处理事务类型的两两共现频率，展示"家庭经济+跨国维系"组合最常见，支撑事务多元论点</div>
+    </div>
+  </div>
+</div>
+</div>
+
+</div>
+</body>
+</html>

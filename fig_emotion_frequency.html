@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>情感表达频率 - 侨批研究</title>
+<link rel="stylesheet" href="common.css">
+</head>
+<body>
+<div class="container">
+<nav class="nav"><a href="index.html">&larr; 返回首页</a></nav>
+
+<style>
+h2.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}
+.fig-caption{font-size:12px;color:var(--color-text-secondary);margin-top:10px;line-height:1.6;max-width:660px}
+.fig-label{font-size:13px;font-weight:500;color:var(--color-text-primary);margin-bottom:4px}
+.fig-note{font-size:11px;color:var(--color-text-tertiary);margin-bottom:8px}
+</style>
+<h2 class="sr-only">情感表达类型频率柱状图，按女性持家提及组与未提及组分组，展示关心、思念、告知、嘱咐、愁苦、询问、欣慰、致歉、商量九类表达的出现次数与出现率对比</h2>
+<div style="padding:1rem 0 0">
+<div class="fig-label">图（新）　侨批情感表达类型频率分布——两组对比</div>
+<div class="fig-note">基于情感表达1–4字段去重合并后统计，同一封信中同类标签仅计一次</div>
+
+<div style="display:flex;gap:16px;margin-bottom:8px;flex-wrap:wrap;font-size:12px;color:var(--color-text-secondary)">
+  <span id="leg1" style="display:flex;align-items:center;gap:5px"></span>
+  <span id="leg2" style="display:flex;align-items:center;gap:5px"></span>
+  <span style="margin-left:auto;font-size:11px;color:var(--color-text-tertiary)">切换显示方式：</span>
+  <select id="mode" style="font-size:11px;padding:2px 6px;border-radius:4px;border:0.5px solid var(--color-border-secondary);background:var(--color-background-secondary);color:var(--color-text-primary)">
+    <option value="rate">出现率（%）</option>
+    <option value="count">绝对频次（次）</option>
+  </select>
+</div>
+
+<div style="position:relative;width:100%;height:340px">
+  <canvas id="fig_emo_freq" role="img" aria-label="分组柱状图，关心是两组最常见情感表达，持家提及组出现率72.5%，未提及组51.4%；思念在未提及组更高（33.3% vs 20.9%）；嘱咐在持家提及组更高（57.1% vs 36.6%）">关心和嘱咐在女性持家提及组出现率更高，思念在未提及组更高，愁苦两组相近。</canvas>
+</div>
+
+<div class="fig-caption" id="fig-caption-text">注：纵轴为各情感类型在该组信件中的出现率（%），同一封信可同时含多种情感表达。情感类型按两组合计频次从高到低排列。颜色区分两组；★标注组间差异显著（Fisher精确检验，P&lt;0.05）。N（持家提及组）=91，N（未提及组）=243。</div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+const isDark = matchMedia('(prefers-color-scheme: dark)').matches;
+const textColor = isDark ? '#c2c0b6' : '#3d3d3a';
+const gridColor = isDark ? 'rgba(255,255,255,0.07)' : 'rgba(0,0,0,0.06)';
+
+const colorYes = isDark ? '#7F77DD' : '#534AB7';
+const colorNo  = isDark ? '#888780' : '#5F5E5A';
+const colorYesL = isDark ? 'rgba(127,119,221,0.55)' : 'rgba(83,74,183,0.70)';
+const colorNoL  = isDark ? 'rgba(136,135,128,0.55)' : 'rgba(95,94,90,0.65)';
+
+const emotions = [
+  { name: '关心',  yes: 66, no: 125, sig: true  },
+  { name: '嘱咐',  yes: 52, no: 89,  sig: true  },
+  { name: '思念',  yes: 19, no: 81,  sig: true  },
+  { name: '告知',  yes: 30, no: 46,  sig: false },
+  { name: '愁苦',  yes: 18, no: 30,  sig: false },
+  { name: '询问',  yes: 18, no: 21,  sig: true  },
+  { name: '欣慰',  yes: 9,  no: 16,  sig: false },
+  { name: '致歉',  yes: 13, no: 22,  sig: false },
+  { name: '商量',  yes: 4,  no: 5,   sig: false },
+].sort((a,b) => (b.yes+b.no) - (a.yes+a.no));
+
+const yes_n = 91, no_n = 243;
+
+function getRates(em) { return em.map(e => parseFloat((e.yes/yes_n*100).toFixed(1))); }
+function getNoRates(em) { return em.map(e => parseFloat((e.no/no_n*100).toFixed(1))); }
+function getCounts(em) { return em.map(e => e.yes); }
+function getNoCounts(em) { return em.map(e => e.no); }
+
+const labels = emotions.map(e => e.sig ? e.name + ' ★' : e.name);
+
+const chart = new Chart(document.getElementById('fig_emo_freq'), {
+  type: 'bar',
+  data: {
+    labels,
+    datasets: [
+      {
+        label: '女性持家提及组',
+        data: getRates(emotions),
+        backgroundColor: colorYesL,
+        borderColor: colorYes,
+        borderWidth: 1,
+        borderRadius: 3,
+      },
+      {
+        label: '未提及组',
+        data: getNoRates(emotions),
+        backgroundColor: colorNoL,
+        borderColor: colorNo,
+        borderWidth: 1,
+        borderRadius: 3,
+      }
+    ]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: {
+      legend: { display: false },
+      tooltip: {
+        callbacks: {
+          title: ctx => ctx[0].label.replace(' ★',''),
+          label: ctx => {
+            const em = emotions[ctx.dataIndex];
+            const isYes = ctx.datasetIndex === 0;
+            const cnt = isYes ? em.yes : em.no;
+            const n = isYes ? yes_n : no_n;
+            return `${ctx.dataset.label}: ${ctx.raw}%（${cnt}/${n}封）`;
+          }
+        }
+      }
+    },
+    scales: {
+      x: {
+        ticks: {
+          color: ctx => {
+            const lbl = emotions[ctx.index];
+            return lbl && lbl.sig ? (isDark?'#AFA9EC':'#534AB7') : textColor;
+          },
+          font: { size: 12 }
+        },
+        grid: { display: false }
+      },
+      y: {
+        title: { display: true, text: '出现率（%）', color: textColor, font: { size: 11 } },
+        ticks: { color: textColor, font: { size: 11 }, callback: v => v + '%' },
+        grid: { color: gridColor },
+        min: 0, max: 85
+      }
+    }
+  },
+  plugins: [{
+    id: 'valueLabels',
+    afterDatasetsDraw(chart) {
+      const { ctx } = chart;
+      chart.data.datasets.forEach((ds, di) => {
+        chart.getDatasetMeta(di).data.forEach((bar, bi) => {
+          const val = ds.data[bi];
+          if (val < 3) return;
+          ctx.save();
+          ctx.fillStyle = di === 0 ? colorYes : colorNo;
+          ctx.font = '10px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(val.toFixed(0) + '%', bar.x, bar.y - 5);
+          ctx.restore();
+        });
+      });
+    }
+  }]
+});
+
+document.getElementById('leg1').innerHTML = `<span style="width:12px;height:12px;border-radius:2px;background:${colorYesL};border:1px solid ${colorYes};display:inline-block"></span>女性持家提及组（N=91）`;
+document.getElementById('leg2').innerHTML = `<span style="width:12px;height:12px;border-radius:2px;background:${colorNoL};border:1px solid ${colorNo};display:inline-block"></span>未提及组（N=243）`;
+
+document.getElementById('mode').addEventListener('change', function() {
+  const isRate = this.value === 'rate';
+  chart.data.datasets[0].data = isRate ? getRates(emotions) : getCounts(emotions);
+  chart.data.datasets[1].data = isRate ? getNoRates(emotions) : getNoCounts(emotions);
+  chart.options.scales.y.title.text = isRate ? '出现率（%）' : '出现次数（封）';
+  chart.options.scales.y.max = isRate ? 85 : 140;
+  chart.options.scales.y.ticks.callback = isRate ? v => v+'%' : v => v;
+  chart.options.plugins.tooltip.callbacks.label = ctx => {
+    const em = emotions[ctx.dataIndex];
+    const isYes = ctx.datasetIndex === 0;
+    const cnt = isYes ? em.yes : em.no;
+    const n = isYes ? yes_n : no_n;
+    return isRate
+      ? `${ctx.dataset.label}: ${ctx.raw}%（${cnt}/${n}封）`
+      : `${ctx.dataset.label}: ${cnt}封（${(cnt/n*100).toFixed(1)}%）`;
+  };
+  document.getElementById('fig-caption-text').textContent = isRate
+    ? '注：纵轴为各情感类型在该组信件中的出现率（%），同一封信可同时含多种情感表达。情感类型按两组合计频次从高到低排列。颜色区分两组；★标注组间差异显著（Fisher精确检验，P<0.05）。N（持家提及组）=91，N（未提及组）=243。'
+    : '注：纵轴为各情感类型的绝对出现次数（封），同一封信可同时含多种情感表达。情感类型按两组合计频次从高到低排列。颜色区分两组；★标注组间差异显著（Fisher精确检验，P<0.05）。N（持家提及组）=91，N（未提及组）=243。';
+  chart.update();
+});
+</script>
+
+</div>
+</body>
+</html>

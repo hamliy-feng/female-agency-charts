@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>通信网络图 - 侨批研究</title>
+<link rel="stylesheet" href="common.css">
+</head>
+<body>
+<div class="container" style="max-width:900px">
+<nav class="nav"><a href="index.html">&larr; 返回首页</a></nav>
+
+<style>
+h2.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}
+.fig-caption{font-size:12px;color:var(--color-text-secondary);margin-top:10px;line-height:1.6;max-width:660px}
+.fig-label{font-size:13px;font-weight:500;color:var(--color-text-primary);margin-bottom:2px}
+.ctrl-row{display:flex;align-items:center;gap:12px;margin-bottom:8px;flex-wrap:wrap;font-size:12px;color:var(--color-text-secondary)}
+.leg-row{display:flex;gap:14px;flex-wrap:wrap;font-size:11px;color:var(--color-text-secondary);margin-bottom:6px}
+.leg-item{display:flex;align-items:center;gap:5px}
+</style>
+
+<h2 class="sr-only">詹氏家族侨批通信人物关系网络图，节点大小代表通信频次，红色标注女性持家关键节点陈美清和荷草，边宽代表通信量，边色深浅代表女性持家提及比例</h2>
+
+<div style="padding:0.75rem 0 0">
+<div class="fig-label">图（新）　詹氏家族侨批通信网络与女性持家关键节点</div>
+
+<div class="ctrl-row">
+  <label style="display:flex;align-items:center;gap:5px;cursor:pointer">
+    <input type="checkbox" id="showLabels" checked> 显示节点标签
+  </label>
+  <label style="display:flex;align-items:center;gap:5px;cursor:pointer">
+    <input type="checkbox" id="showHKOnly"> 仅高亮女性持家边
+  </label>
+</div>
+
+<div class="leg-row">
+  <div class="leg-item"><svg width="14" height="14"><circle cx="7" cy="7" r="6" fill="#D85A30"/></svg>女性持家关键收信节点</div>
+  <div class="leg-item"><svg width="14" height="14"><circle cx="7" cy="7" r="6" fill="#534AB7"/></svg>核心男性通信枢纽</div>
+  <div class="leg-item"><svg width="14" height="14"><circle cx="7" cy="7" r="6" fill="#888780"/></svg>其他通信人物</div>
+  <div class="leg-item"><svg width="28" height="6" style="margin-top:4px"><line x1="0" y1="3" x2="28" y2="3" stroke="#D85A30" stroke-width="3"/></svg>含女性持家提及</div>
+  <div class="leg-item"><svg width="28" height="6" style="margin-top:4px"><line x1="0" y1="3" x2="28" y2="3" stroke="#888780" stroke-width="1.5" stroke-dasharray="4 2"/></svg>一般通信</div>
+</div>
+
+<canvas id="netCanvas" width="660" height="480"
+  role="img"
+  aria-label="通信网络图，詹廷团为最大枢纽节点，陈美清为最大女性持家关键节点，两者之间有101封通信且48封涉及女性持家提及">
+  詹廷团与陈美清之间通信最频繁（101封），其中48封涉及女性持家提及，构成网络核心轴线。
+</canvas>
+
+<div id="tooltip" style="display:none;position:absolute;background:var(--color-background-primary);border:0.5px solid var(--color-border-secondary);border-radius:8px;padding:8px 12px;font-size:12px;color:var(--color-text-primary);pointer-events:none;max-width:200px;line-height:1.6;z-index:10"></div>
+
+<div class="fig-caption">注：节点大小按通信总频次（出信+收信）对数缩放，节点颜色区分角色：珊瑚红=女性持家关键收信节点，紫色=核心通信枢纽，灰色=其他人物。边宽对应通信封数，边色区分是否含女性持家提及（红色实线=含持家提及，灰色虚线=一般通信）。边色深浅反映持家提及比例。仅展示通信频次≥2或含持家提及的边。</div>
+</div>
+
+<script>
+const isDark = matchMedia('(prefers-color-scheme: dark)').matches;
+const canvas = document.getElementById('netCanvas');
+const ctx = canvas.getContext('2d');
+const W = 660, H = 480;
+
+const COL_FEMALE  = '#D85A30';
+const COL_HUB     = isDark ? '#7F77DD' : '#534AB7';
+const COL_OTHER   = isDark ? '#888780' : '#73726c';
+const COL_EDGE_HK = '#D85A30';
+const COL_EDGE_N  = isDark ? 'rgba(136,135,128,0.35)' : 'rgba(95,94,90,0.25)';
+
+const edges = [
+  {from:'詹廷团',to:'陈美清',total:101,hk:48,rel:'夫妻'},
+  {from:'陈永海',to:'詹廷团',total:11,hk:0,rel:'朋友'},
+  {from:'詹廷团',to:'詹侯连',total:10,hk:2,rel:'叔侄'},
+  {from:'詹廷耀',to:'詹廷团',total:9,hk:2,rel:'兄弟'},
+  {from:'詹廷团',to:'荷草',total:8,hk:5,rel:'婶侄'},
+  {from:'陈取培',to:'詹廷团',total:8,hk:2,rel:'妹夫'},
+  {from:'詹廷团',to:'詹炳杰',total:7,hk:4,rel:'父子'},
+  {from:'詹廷秋',to:'詹廷团',total:6,hk:2,rel:'兄弟'},
+  {from:'詹廷服',to:'詹廷团',total:5,hk:1,rel:'堂兄弟'},
+  {from:'陈取培',to:'陈荷錬',total:5,hk:2,rel:'兄妹'},
+  {from:'詹廷针',to:'詹廷团',total:5,hk:1,rel:'堂兄弟'},
+  {from:'粘芳安',to:'詹廷团',total:4,hk:0,rel:'表兄弟'},
+  {from:'林秀香',to:'陈美清',total:3,hk:2,rel:'干姐妹'},
+  {from:'陈而祯',to:'詹廷团',total:3,hk:0,rel:'朋友'},
+  {from:'詹廷服',to:'荷草',total:3,hk:2,rel:'叔侄'},
+  {from:'庄垂注',to:'詹廷团',total:3,hk:0,rel:'朋友'},
+  {from:'陈取硕',to:'詹廷团',total:3,hk:0,rel:'妹夫'},
+  {from:'陈德扁',to:'詹廷团',total:3,hk:0,rel:'朋友'},
+  {from:'黄昭甚',to:'詹廷团',total:3,hk:0,rel:'同事'},
+  {from:'詹侯连',to:'陈美清',total:2,hk:1,rel:'叔侄媳'},
+  {from:'陈美清',to:'詹廷团',total:2,hk:2,rel:'夫妻'},
+  {from:'陈琼琳',to:'詹廷团',total:2,hk:1,rel:'朋友'},
+  {from:'詹子明',to:'詹廷团',total:2,hk:0,rel:'宗兄弟'},
+  {from:'詹侯陵',to:'詹廷团',total:2,hk:0,rel:'宗兄弟'},
+  {from:'詹孟杉',to:'詹廷团',total:2,hk:0,rel:'宗爷孙'},
+  {from:'詹廷针',to:'詹侯连',total:2,hk:0,rel:'叔侄'},
+  {from:'荷草',to:'詹廷团',total:1,hk:1,rel:'婶侄'},
+  {from:'詹廷服',to:'陈美清',total:1,hk:1,rel:'叔嫂'},
+  {from:'詹廷耀',to:'陈美清',total:1,hk:1,rel:'叔嫂'},
+  {from:'詹廷针',to:'詹炳杰',total:1,hk:1,rel:'叔侄'},
+  {from:'詹廷秋',to:'陈美清',total:1,hk:1,rel:'叔嫂'},
+  {from:'陈取培',to:'陈美清',total:1,hk:1,rel:'兄妹'},
+  {from:'詹廷团',to:'詹炳灿',total:1,hk:1,rel:'父子'},
+  {from:'乌辣丈夫',to:'乌辣',total:1,hk:1,rel:'夫妻'},
+];
+
+const nodeMap = {};
+edges.forEach(e => {
+  [e.from,e.to].forEach(n => {
+    if(!nodeMap[n]) nodeMap[n] = {name:n,totalComm:0,hkRecv:0,hkSend:0};
+    nodeMap[n].totalComm += e.total;
+  });
+  nodeMap[e.to].hkRecv = (nodeMap[e.to].hkRecv||0) + e.hk;
+  nodeMap[e.from].hkSend = (nodeMap[e.from].hkSend||0) + e.hk;
+});
+
+const femaleNodes = new Set(['陈美清','荷草','陈荷錬','乌辣','林秀香','陈美清、陈美芬']);
+const hubNodes = new Set(['詹廷团','陈取培','詹侯连']);
+
+const positions = {
+  '詹廷团':    {x:340, y:230},
+  '陈美清':    {x:160, y:160},
+  '荷草':      {x:480, y:155},
+  '陈荷錬':    {x:530, y:290},
+  '詹炳杰':    {x:250, y:370},
+  '詹炳灿':    {x:400, y:390},
+  '詹侯连':    {x:480, y:60},
+  '陈取培':    {x:560, y:210},
+  '詹廷耀':    {x:200, y:60},
+  '詹廷秋':    {x:100, y:130},
+  '詹廷服':    {x:560, y:120},
+  '詹廷针':    {x:200, y:310},
+  '陈永海':    {x:420, y:50},
+  '粘芳安':    {x:130, y:310},
+  '庄垂注':    {x:80,  y:240},
+  '陈取硕':    {x:615, y:310},
+  '陈而祯':    {x:80,  y:370},
+  '陈德扁':    {x:610, y:400},
+  '黄昭甚':    {x:430, y:430},
+  '林秀香':    {x:75,  y:165},
+  '陈琼琳':    {x:280, y:430},
+  '詹廷隆':    {x:330, y:50},
+  '詹子明':    {x:230, y:430},
+  '詹侯陵':    {x:550, y:420},
+  '詹孟杉':    {x:490, y:440},
+  '乌辣':      {x:120, y:430},
+  '乌辣丈夫':  {x:60,  y:430},
+  '陈美清、陈美芬':{x:100,y:90},
+};
+
+function nodeRadius(name) {
+  const n = nodeMap[name];
+  if (!n) return 6;
+  const base = Math.log(n.totalComm + 1) * 5.5;
+  return Math.max(7, Math.min(28, base));
+}
+
+function nodeColor(name) {
+  if (femaleNodes.has(name) && (nodeMap[name]?.hkRecv > 0))
+    return COL_FEMALE;
+  if (hubNodes.has(name)) return COL_HUB;
+  return COL_OTHER;
+}
+
+function edgeColor(e) {
+  if (e.hk > 0) {
+    const ratio = e.hk / e.total;
+    const alpha = 0.45 + ratio * 0.55;
+    return `rgba(216,90,48,${alpha.toFixed(2)})`;
+  }
+  return COL_EDGE_N;
+}
+
+function edgeWidth(e) {
+  return Math.max(0.8, Math.min(7, Math.log(e.total + 1) * 1.8));
+}
+
+let showLabels = true;
+let showHKOnly = false;
+let hoveredNode = null;
+
+function draw() {
+  ctx.clearRect(0, 0, W, H);
+
+  edges.forEach(e => {
+    const isHK = e.hk > 0;
+    if (showHKOnly && !isHK) return;
+
+    const p1 = positions[e.from], p2 = positions[e.to];
+    if (!p1 || !p2) return;
+
+    const r1 = nodeRadius(e.from), r2 = nodeRadius(e.to);
+    const dx = p2.x - p1.x, dy = p2.y - p1.y;
+    const dist = Math.sqrt(dx*dx+dy*dy)||1;
+    const nx = dx/dist, ny = dy/dist;
+
+    const x1 = p1.x + nx*r1, y1 = p1.y + ny*r1;
+    const x2 = p2.x - nx*r2, y2 = p2.y - ny*r2;
+
+    ctx.save();
+    ctx.strokeStyle = edgeColor(e);
+    ctx.lineWidth = edgeWidth(e);
+    if (!isHK) {
+      ctx.setLineDash([5, 3]);
+      ctx.globalAlpha = 0.55;
+    } else {
+      ctx.setLineDash([]);
+      ctx.globalAlpha = 0.85;
+    }
+
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.stroke();
+
+    if (!showHKOnly || isHK) {
+      ctx.globalAlpha = isHK ? 0.85 : 0.4;
+      ctx.setLineDash([]);
+      const angle = Math.atan2(y2-y1, x2-x1);
+      const al = 8, aw = 4;
+      ctx.fillStyle = isHK ? COL_EDGE_HK : COL_OTHER;
+      ctx.beginPath();
+      ctx.moveTo(x2, y2);
+      ctx.lineTo(x2-al*Math.cos(angle-aw/10), y2-al*Math.sin(angle-aw/10));
+      ctx.lineTo(x2-al*Math.cos(angle+aw/10), y2-al*Math.sin(angle+aw/10));
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+  });
+
+  Object.entries(positions).forEach(([name, pos]) => {
+    if (!nodeMap[name]) return;
+    const r = nodeRadius(name);
+    const col = nodeColor(name);
+    const isHovered = hoveredNode === name;
+    const isFemale = femaleNodes.has(name) && (nodeMap[name]?.hkRecv > 0);
+
+    ctx.save();
+
+    if (isFemale) {
+      ctx.shadowColor = COL_FEMALE;
+      ctx.shadowBlur = 12;
+    }
+
+    ctx.beginPath();
+    ctx.arc(pos.x, pos.y, r + (isHovered ? 3 : 0), 0, Math.PI*2);
+    ctx.fillStyle = col;
+    ctx.globalAlpha = 0.88;
+    ctx.fill();
+    ctx.shadowBlur = 0;
+
+    ctx.strokeStyle = isDark ? 'rgba(255,255,255,0.3)' : 'rgba(255,255,255,0.8)';
+    ctx.lineWidth = isFemale ? 2 : 1;
+    ctx.globalAlpha = 1;
+    ctx.stroke();
+
+    if (isFemale) {
+      ctx.strokeStyle = isDark ? '#FAC775' : '#BA7517';
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([3,2]);
+      ctx.beginPath();
+      ctx.arc(pos.x, pos.y, r + 5, 0, Math.PI*2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    ctx.restore();
+
+    if (showLabels) {
+      ctx.save();
+      ctx.font = isFemale ? '500 12px sans-serif' : '11px sans-serif';
+      ctx.fillStyle = isFemale ? (isDark?'#FAC775':'#993C1D') :
+                     (name==='詹廷团' ? (isDark?'#AFA9EC':'#26215C') :
+                     (isDark?'#c2c0b6':'#3d3d3a'));
+      ctx.textAlign = 'center';
+      const ly = pos.y + r + 14;
+      ctx.fillText(name.length>4?name.slice(0,4)+'…':name, pos.x, ly);
+      ctx.restore();
+    }
+  });
+
+  ['陈美清','荷草','陈荷錬','乌辣'].forEach(name => {
+    const pos = positions[name];
+    const n = nodeMap[name];
+    if (!pos || !n || !n.hkRecv) return;
+    const r = nodeRadius(name);
+    ctx.save();
+    ctx.fillStyle = isDark?'#FAC775':'#BA7517';
+    ctx.font = '500 10px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('★'+n.hkRecv, pos.x, pos.y - r - 5);
+    ctx.restore();
+  });
+}
+
+draw();
+
+canvas.addEventListener('mousemove', e => {
+  const rect = canvas.getBoundingClientRect();
+  const sx = (e.clientX-rect.left)*(W/rect.width);
+  const sy = (e.clientY-rect.top)*(H/rect.height);
+  let found = null;
+  Object.entries(positions).forEach(([name,pos]) => {
+    if (!nodeMap[name]) return;
+    const r = nodeRadius(name);
+    const dx=sx-pos.x, dy=sy-pos.y;
+    if(dx*dx+dy*dy <= (r+4)*(r+4)) found=name;
+  });
+  hoveredNode = found;
+  canvas.style.cursor = found?'pointer':'default';
+  draw();
+
+  const tooltip = document.getElementById('tooltip');
+  if (found) {
+    const n = nodeMap[found];
+    const isFemale = femaleNodes.has(found) && n.hkRecv > 0;
+    tooltip.innerHTML = `<b>${found}</b><br>通信总量：${n.totalComm}封<br>` +
+      (n.hkRecv?`收到持家提及：${n.hkRecv}封<br>`:'') +
+      (n.hkSend?`发出持家提及：${n.hkSend}封<br>`:'') +
+      (isFemale?'<span style="color:#D85A30">女性持家关键节点</span>':'');
+    const bx = e.clientX - canvas.getBoundingClientRect().left + 12;
+    const by = e.clientY - canvas.getBoundingClientRect().top - 10;
+    tooltip.style.left = bx+'px';
+    tooltip.style.top = by+'px';
+    tooltip.style.display = 'block';
+  } else {
+    tooltip.style.display = 'none';
+  }
+});
+canvas.addEventListener('mouseleave', () => {
+  document.getElementById('tooltip').style.display='none';
+  hoveredNode=null; draw();
+});
+
+document.getElementById('showLabels').addEventListener('change', e => {
+  showLabels = e.target.checked; draw();
+});
+document.getElementById('showHKOnly').addEventListener('change', e => {
+  showHKOnly = e.target.checked; draw();
+});
+</script>
+
+</div>
+</body>
+</html>

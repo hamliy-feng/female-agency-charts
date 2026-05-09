@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>图3 关系位置分布 - 侨批研究</title>
+<link rel="stylesheet" href="common.css">
+</head>
+<body>
+<div class="container">
+<nav class="nav"><a href="index.html">&larr; 返回首页</a></nav>
+
+<style>
+h2.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}
+.fig-caption{font-size:12px;color:var(--color-text-secondary);margin-top:10px;line-height:1.6;text-align:left;max-width:640px}
+.fig-label{font-size:13px;font-weight:500;color:var(--color-text-primary);margin-bottom:6px}
+</style>
+<h2 class="sr-only">图3替换方案：女性持家提及按人物关系分组的水平条形图，展示夫妻、亲属、朋友三组的持家提及率与样本量</h2>
+<div style="padding:1rem 0 0">
+<div class="fig-label">图3　女性持家提及的关系位置分布（替换方案：分组水平条形图）</div>
+<div style="position:relative;width:100%;height:300px">
+<canvas id="fig3" role="img" aria-label="水平分组柱状图，夫妻组持家率49.1%（106封），亲属组28.3%（127封），朋友及其他组3.0%（101封）">夫妻组女性持家率最高，亲属组次之，朋友/其他组最低。</canvas>
+</div>
+<div class="fig-caption">注：纵轴按关系亲疏排列，"夫妻"为家庭核心关系，"亲属"含叔侄、兄弟、母子等家族内部关系，"朋友/其他"含同事、社团同志等非家庭联系。柱色深浅区分女性持家提及率（深色）与样本量（浅色），括号内数字为各组信件总数。*P&lt;0.01（Fisher精确检验）。</div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+const isDark = matchMedia('(prefers-color-scheme: dark)').matches;
+const textColor = isDark ? '#c2c0b6' : '#3d3d3a';
+const gridColor = isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)';
+
+new Chart(document.getElementById('fig3'), {
+  type: 'bar',
+  data: {
+    labels: ['朋友/其他\n(N=101)', '亲属\n(N=127)', '夫妻\n(N=106)'],
+    datasets: [
+      {
+        label: '女性持家提及率（%）',
+        data: [3.0, 28.3, 49.1],
+        backgroundColor: isDark ? '#534AB7' : '#7F77DD',
+        borderColor: isDark ? '#7F77DD' : '#534AB7',
+        borderWidth: 0.5,
+        borderRadius: 3,
+        barThickness: 28,
+      },
+      {
+        label: '女性持家提及数（封）',
+        data: [3, 36, 52],
+        backgroundColor: isDark ? '#2e2b6a' : '#CECBF6',
+        borderColor: isDark ? '#534AB7' : '#AFA9EC',
+        borderWidth: 0.5,
+        borderRadius: 3,
+        barThickness: 28,
+        yAxisID: 'y2',
+      }
+    ]
+  },
+  options: {
+    indexAxis: 'y',
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: {
+      legend: { display: false },
+      tooltip: {
+        callbacks: {
+          label: (ctx) => ctx.datasetIndex === 0 ? `持家提及率: ${ctx.raw}%` : `提及封数: ${ctx.raw}封`
+        }
+      }
+    },
+    scales: {
+      x: {
+        display: true,
+        title: { display: true, text: '女性持家提及率（%）', color: textColor, font: { size: 12 } },
+        min: 0, max: 60,
+        ticks: { color: textColor, font: { size: 11 }, callback: v => v + '%' },
+        grid: { color: gridColor }
+      },
+      y: {
+        ticks: { color: textColor, font: { size: 12 } },
+        grid: { display: false }
+      },
+      y2: { display: false }
+    }
+  }
+});
+
+const legend = document.createElement('div');
+legend.style.cssText = 'display:flex;gap:16px;margin:8px 0 0;font-size:12px;color:'+textColor;
+legend.innerHTML = `
+  <span style="display:flex;align-items:center;gap:5px"><span style="width:12px;height:12px;border-radius:2px;background:${isDark?'#534AB7':'#7F77DD'};display:inline-block"></span>女性持家提及率（%）</span>
+  <span style="display:flex;align-items:center;gap:5px"><span style="width:12px;height:12px;border-radius:2px;background:${isDark?'#2e2b6a':'#CECBF6'};display:inline-block"></span>女性持家提及数（右轴，封）</span>
+`;
+document.querySelector('[data-widget]')?.appendChild(legend) || document.body.appendChild(legend);
+</script>
+
+</div>
+</body>
+</html>

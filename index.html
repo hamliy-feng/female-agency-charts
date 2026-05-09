@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>侨批研究 · 女性隐性代理权</title>
+<link rel="stylesheet" href="common.css">
+<style>
+.hero {
+  background: linear-gradient(135deg, #534AB7 0%, #7F77DD 50%, #AFA9EC 100%);
+  color: #fff;
+  padding: 2.5rem 2rem;
+  border-radius: var(--border-radius-lg);
+  margin-bottom: 2rem;
+  text-align: center;
+}
+.hero h1 { font-size: 1.6rem; color: #fff; margin-bottom: 0.4rem; }
+.hero p { font-size: 0.95rem; opacity: 0.9; line-height: 1.6; }
+.hero-link {
+  display: inline-block;
+  margin-top: 1.2rem;
+  padding: 0.7rem 2rem;
+  background: #fff;
+  color: #534AB7;
+  border-radius: 8px;
+  text-decoration: none;
+  font-weight: 600;
+  font-size: 0.95rem;
+  transition: transform 0.15s, box-shadow 0.15s;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+}
+.hero-link:hover { transform: translateY(-2px); box-shadow: 0 4px 16px rgba(0,0,0,0.2); }
+
+.section-heading {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  margin-bottom: 1rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid var(--color-border-tertiary);
+}
+
+.card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 12px;
+  margin-bottom: 2rem;
+}
+.card-link {
+  display: block;
+  text-decoration: none;
+  background: var(--color-background-primary);
+  border: 1px solid var(--color-border-tertiary);
+  border-radius: var(--border-radius-lg);
+  padding: 16px;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.card-link:hover {
+  border-color: #7F77DD;
+  box-shadow: 0 2px 12px rgba(83,74,183,0.1);
+}
+.card-link .tag {
+  display: inline-block;
+  font-size: 10px;
+  padding: 2px 7px;
+  border-radius: 4px;
+  margin-bottom: 6px;
+  background: #EEEDFE;
+  color: #3C3489;
+}
+.card-link .tag-new {
+  background: #E1F5EE;
+  color: #085041;
+}
+.card-link .tag-alt {
+  background: #FAEEDA;
+  color: #633806;
+}
+.card-link h3 {
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: var(--color-text-primary);
+  margin-bottom: 4px;
+}
+.card-link p {
+  font-size: 0.78rem;
+  color: var(--color-text-secondary);
+  line-height: 1.5;
+}
+
+.footer {
+  text-align: center;
+  padding: 1.5rem 0;
+  font-size: 0.78rem;
+  color: var(--color-text-tertiary);
+  border-top: 1px solid var(--color-border-tertiary);
+}
+</style>
+</head>
+<body>
+<div class="container">
+
+<div class="hero">
+  <h1>女性隐性代理权研究</h1>
+  <p>基于涉侨族谱与侨批档案的可视化分析<br>詹氏家族通信网络中的女性持家叙事</p>
+  <a class="hero-link" href="侨批数据汇总信息流_舒展版.html">查看完整数据汇总 &rarr;</a>
+</div>
+
+<div class="section-heading">核心图表</div>
+<div class="card-grid">
+  <a class="card-link" href="sample_overview_cards.html">
+    <span class="tag">第二章</span>
+    <h3>样本概览摘要</h3>
+    <p>334封信件关键统计：时间跨度、写信人、收信人、女性持家率等</p>
+  </a>
+  <a class="card-link" href="fig3_relationship_distribution.html">
+    <span class="tag">图3</span>
+    <h3>关系位置分布</h3>
+    <p>按夫妻/亲属/朋友分组的女性持家提及率水平条形图</p>
+  </a>
+  <a class="card-link" href="fig4_temporal_distribution.html">
+    <span class="tag">图4</span>
+    <h3>时序分布</h3>
+    <p>1930–1952年逐年信件量与持家提及率柱线组合图</p>
+  </a>
+  <a class="card-link" href="fig_boxplot_remittance.html">
+    <span class="tag-new tag">新增</span>
+    <h3>汇款金额箱线图</h3>
+    <p>两组汇款折算大米斤数分布对比，中位数150 vs 52.5</p>
+  </a>
+  <a class="card-link" href="fig9_dumbbell_task_types.html">
+    <span class="tag">图9</span>
+    <h3>事务类型哑铃图</h3>
+    <p>8类事务在两组间的出现率对比及差值标注</p>
+  </a>
+  <a class="card-link" href="fig_emotion_stacked.html">
+    <span class="tag-new tag">新增</span>
+    <h3>情感结构堆叠图</h3>
+    <p>正面/中性/负面情感表达100%堆叠对比</p>
+  </a>
+  <a class="card-link" href="fig_emotion_frequency.html">
+    <span class="tag-new tag">新增</span>
+    <h3>情感表达频率</h3>
+    <p>9类情感表达分组柱状图，支持出现率/频次切换</p>
+  </a>
+  <a class="card-link" href="fig_communication_network.html">
+    <span class="tag-new tag">新增</span>
+    <h3>通信关系网络</h3>
+    <p>詹氏家族人物通信网络图，标注女性持家关键节点</p>
+  </a>
+</div>
+
+<div class="section-heading">其他</div>
+<div class="card-grid">
+  <a class="card-link" href="chart_plan_overview.html">
+    <span class="tag-alt tag">规划</span>
+    <h3>图表规划清单</h3>
+    <p>18张图表的完整规划：现有替换方案 + 新增建议</p>
+  </a>
+</div>
+
+<div class="footer">
+  女性隐性代理权研究 · 侨批数据可视化 · GitHub Pages
+</div>
+
+</div>
+</body>
+</html>
